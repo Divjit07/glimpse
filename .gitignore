@@ -1,0 +1,9 @@
+# your library: index, previews and face crops of your own footage. Never commit it.
+data/
+.venv/
+__pycache__/
+.DS_Store
+# fetched on first use, see ai.FACE_MODELS
+models/
+# design-tool cache: holds local paths
+.impeccable/hook.cache.json

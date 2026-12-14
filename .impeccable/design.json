@@ -1,0 +1,391 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-14T19:19:44+00:00",
+  "title": "Design System: Glimpse",
+  "extensions": {
+    "colorMeta": {
+      "shelf-ground": {
+        "role": "neutral",
+        "displayName": "Shelf Ground",
+        "canonical": "#EDEDEA",
+        "tonalRamp": [
+          "#0B0B09",
+          "#252523",
+          "#424240",
+          "#61615F",
+          "#828280",
+          "#A5A5A2",
+          "#C9C9C6",
+          "#EFEFEC"
+        ]
+      },
+      "label-stock": {
+        "role": "neutral",
+        "displayName": "Label Stock",
+        "canonical": "#FFFFFF",
+        "tonalRamp": [
+          "#0B0B0B",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#A5A5A5",
+          "#C9C9C9",
+          "#EEEEEE"
+        ]
+      },
+      "plate-well": {
+        "role": "neutral",
+        "displayName": "Plate Well",
+        "canonical": "#E3E2DD",
+        "tonalRamp": [
+          "#0C0B08",
+          "#262521",
+          "#43423E",
+          "#62615D",
+          "#83827E",
+          "#A6A5A0",
+          "#CAC9C4",
+          "#F0EFE9"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#111111",
+        "tonalRamp": [
+          "#0B0B0B",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#A5A5A5",
+          "#C9C9C9",
+          "#EEEEEE"
+        ]
+      },
+      "ink-quiet": {
+        "role": "neutral",
+        "displayName": "Quiet Ink",
+        "canonical": "#55534F",
+        "tonalRamp": [
+          "#0C0B08",
+          "#272521",
+          "#44423E",
+          "#63615D",
+          "#84827E",
+          "#A7A5A0",
+          "#CBC9C4",
+          "#F1EEE9"
+        ]
+      },
+      "hairline": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#D6D5D0",
+        "tonalRamp": [
+          "#0C0B08",
+          "#262521",
+          "#43423E",
+          "#62615D",
+          "#83827E",
+          "#A6A5A0",
+          "#CAC9C4",
+          "#F0EFE9"
+        ]
+      },
+      "amber-glass": {
+        "role": "primary",
+        "displayName": "Amber Glass",
+        "canonical": "#8A4B1F",
+        "tonalRamp": [
+          "#1A0500",
+          "#3D1A01",
+          "#633412",
+          "#8B5028",
+          "#B0714A",
+          "#CF9775",
+          "#EDBEA2",
+          "#FFE7D2"
+        ]
+      },
+      "amber-wash": {
+        "role": "neutral",
+        "displayName": "Amber Wash",
+        "canonical": "#F5ECE5",
+        "tonalRamp": [
+          "#0D0B09",
+          "#282421",
+          "#46413C",
+          "#67605A",
+          "#88817B",
+          "#AAA49E",
+          "#CEC8C4",
+          "#F2EEEA"
+        ]
+      },
+      "danger-red": {
+        "role": "error",
+        "displayName": "Danger Red",
+        "canonical": "#A3261B",
+        "tonalRamp": [
+          "#220000",
+          "#4C0201",
+          "#781A12",
+          "#A63428",
+          "#CE5849",
+          "#EB8374",
+          "#FFAFA1",
+          "#FFDDD1"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "wordmark": {
+        "displayName": "Wordmark",
+        "purpose": "The Glimpse mark in the top bar only."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Open clip title in the label panel; Labels view heading."
+      },
+      "search": {
+        "displayName": "Search",
+        "purpose": "The search input, the primary action (16px under 520px)."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Label-panel block headings on a 1px ink rule."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Default text, transcript lines; nav links at weight 550."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Chips, plate captions, meta lines, table headers, field labels."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Matched-moment snippet, block-heading notes, file paths."
+      }
+    },
+    "shadows": [
+      {
+        "name": "plate-lift",
+        "value": "0 8px 18px -10px rgba(17, 17, 17, .45)",
+        "purpose": "Hovered result plate only, with translateY(-2px) and an ink border."
+      },
+      {
+        "name": "inset-rule",
+        "value": "inset 0 0 0 1px #111111",
+        "purpose": "Focused fields and search; amber variant marks the open plate."
+      },
+      {
+        "name": "nav-current",
+        "value": "inset 0 -2px 0 #111111",
+        "purpose": "Underline of the current view link."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-css",
+        "value": "cubic-bezier(.16, 1, .3, 1)",
+        "purpose": "CSS --ease: plate lift (0.25s) and thumbnail zoom to 1.03 (0.35s) on hover."
+      },
+      {
+        "name": "css-state",
+        "value": "0.15s",
+        "purpose": "Colour and background hovers; button and chip press translateY(1px) at 0.1s."
+      },
+      {
+        "name": "panel-entry",
+        "value": "gsap.fromTo opacity 0→1, x 16→0, 0.32s, power3.out",
+        "purpose": "Label panel content entering when a clip or the library label opens."
+      },
+      {
+        "name": "bar-fill",
+        "value": "scaleX 0→share, 0.6s, power3.out, stagger 0.05s, delay 0.12s",
+        "purpose": "Share bars print to their real value, strongest first."
+      },
+      {
+        "name": "flip-results",
+        "value": "Flip.from 0.45s power3.out; entering: y 12→0, opacity 0→1, 0.35s power3.out, stagger amount 0.2s",
+        "purpose": "Plates move to new positions when results change; first render fades in over 0.2s."
+      },
+      {
+        "name": "row-flash",
+        "value": "background #F5ECE5→transparent, 1.2s, power2.out",
+        "purpose": "Labels table row after a rename, merge or teach."
+      },
+      {
+        "name": "busy-dim",
+        "value": "opacity .6, 0.2s after 0.15s delay",
+        "purpose": "Grid while a search is in flight."
+      },
+      {
+        "name": "shimmer",
+        "value": "1.2s linear infinite",
+        "purpose": "Ghost plates on first load."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "prefers-reduced-motion: reduce",
+        "purpose": "GSAP rests: panel content fades only (0.15s), bars render at value, Flip, stagger and row flash skipped (0.2s opacity swap); CSS keeps colour transitions, drops plate lift, image zoom and shimmer."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "panel-narrow",
+        "value": "1180px"
+      },
+      {
+        "name": "sheet",
+        "value": "960px"
+      },
+      {
+        "name": "compact",
+        "value": "520px"
+      },
+      {
+        "name": "coarse-pointer",
+        "value": "(pointer: coarse) → tap 44px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Ink block for the main action in a form or block (Teach label, Add).",
+      "html": "<button class=\"ds-btn\">Teach label</button>",
+      "css": ".ds-btn { font-family: Archivo, 'Helvetica Neue', Helvetica, Arial, sans-serif; display:inline-flex; align-items:center; justify-content:center; gap:6px; height:40px; padding:0 16px; border:1px solid #111111; border-radius:0; background:#111111; color:#fff; font-size:14px; font-weight:600; cursor:pointer; transition:background-color .15s, transform .1s; } .ds-btn:hover { background:#2B2A28; } .ds-btn:active { transform:translateY(1px); } .ds-btn:focus-visible { outline:2px solid #111111; outline-offset:2px; }"
+    },
+    {
+      "name": "Quiet Button",
+      "kind": "button",
+      "refersTo": "button-quiet",
+      "description": "Secondary action on stock, warms to amber wash on hover.",
+      "html": "<button class=\"ds-btn-quiet\">Manage labels</button>",
+      "css": ".ds-btn-quiet { font-family: Archivo, 'Helvetica Neue', Helvetica, Arial, sans-serif; display:inline-flex; align-items:center; height:40px; padding:0 16px; border:1px solid #111111; border-radius:0; background:#FFFFFF; color:#111111; font-size:14px; font-weight:600; cursor:pointer; transition:background-color .15s, transform .1s; } .ds-btn-quiet:hover { background:#F5ECE5; } .ds-btn-quiet:active { transform:translateY(1px); } .ds-btn-quiet:focus-visible { outline:2px solid #111111; outline-offset:2px; }"
+    },
+    {
+      "name": "Danger Button",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Confirms a destructive action such as deleting a label everywhere.",
+      "html": "<button class=\"ds-btn-danger\">Delete everywhere</button>",
+      "css": ".ds-btn-danger { font-family: Archivo, 'Helvetica Neue', Helvetica, Arial, sans-serif; display:inline-flex; align-items:center; height:40px; padding:0 16px; border:1px solid #A3261B; border-radius:0; background:#A3261B; color:#fff; font-size:14px; font-weight:600; cursor:pointer; } .ds-btn-danger:focus-visible { outline:2px solid #111111; outline-offset:2px; }"
+    },
+    {
+      "name": "Table Actions",
+      "kind": "button",
+      "description": "Rename, Describe (AI labels only) and Delete as visible underlined text buttons in the Labels table; Delete is always Danger Red.",
+      "html": "<div class=\"ds-acts\"><button class=\"ds-abtn\">Rename</button><button class=\"ds-abtn\">Describe</button><button class=\"ds-abtn del\">Delete</button></div>",
+      "css": ".ds-acts { display:flex; gap:2px; } .ds-abtn { font-family: Archivo, 'Helvetica Neue', Helvetica, Arial, sans-serif; min-height:32px; padding:0 8px; border:0; border-radius:0; background:none; font-size:14px; font-weight:550; color:#111111; text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:3px; cursor:pointer; transition:color .15s, background-color .15s; } .ds-abtn:hover { color:#8A4B1F; background:#EDEDEA; } .ds-abtn.del { color:#A3261B; } .ds-abtn.del:hover { color:#A3261B; background:#F6E6E4; } .ds-abtn:focus-visible { outline:2px solid #111111; outline-offset:2px; }"
+    },
+    {
+      "name": "Search Field",
+      "kind": "input",
+      "refersTo": "search-field",
+      "description": "The primary action: one large square field holding the live result count.",
+      "html": "<form class=\"ds-search\" role=\"search\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" aria-hidden=\"true\"><circle cx=\"10.5\" cy=\"10.5\" r=\"6.5\"/><path d=\"M15.5 15.5 20 20\"/></svg><input type=\"search\" aria-label=\"Search your footage\" placeholder=\"Describe a shot or what was said\"><output>6 files · 4 moments</output></form>",
+      "css": ".ds-search { font-family: Archivo, 'Helvetica Neue', Helvetica, Arial, sans-serif; display:flex; align-items:center; gap:12px; height:48px; padding:0 16px; border:1px solid #111111; background:#FFFFFF; color:#111111; max-width:560px; } .ds-search:focus-within { box-shadow:inset 0 0 0 1px #111111; } .ds-search input { flex:1; min-width:0; border:0; outline:0; background:none; font:inherit; font-size:18px; color:inherit; } .ds-search input::placeholder { color:#75736E; } .ds-search output { font-size:13px; color:#55534F; white-space:nowrap; font-variant-numeric:tabular-nums; }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input-field",
+      "description": "Square ink-bordered field for adding, renaming and naming.",
+      "html": "<input class=\"ds-field\" aria-label=\"Add a label\" placeholder=\"Add a label\">",
+      "css": ".ds-field { font-family: Archivo, 'Helvetica Neue', Helvetica, Arial, sans-serif; height:40px; padding:0 12px; border:1px solid #111111; border-radius:0; background:#FFFFFF; color:#111111; font-size:15px; } .ds-field:focus { outline:0; box-shadow:inset 0 0 0 1px #111111; }"
+    },
+    {
+      "name": "Filter Chip",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Square label chip with a count; pressed inverts to ink.",
+      "html": "<div style=\"display:flex;gap:6px\"><button class=\"ds-chip\" aria-pressed=\"false\">close-up <span class=\"n\">4</span></button><button class=\"ds-chip\" aria-pressed=\"true\">vertical <span class=\"n\">5</span></button></div>",
+      "css": ".ds-chip { font-family: Archivo, 'Helvetica Neue', Helvetica, Arial, sans-serif; display:inline-flex; align-items:center; gap:6px; min-height:32px; padding:0 10px; border:1px solid #111111; border-radius:0; background:#FFFFFF; color:#111111; font-size:13px; line-height:1; cursor:pointer; transition:background-color .15s, color .15s, transform .1s; } .ds-chip .n { color:#55534F; font-variant-numeric:tabular-nums; } .ds-chip:hover { background:#F5ECE5; } .ds-chip:active { transform:translateY(1px); } .ds-chip[aria-pressed=\"true\"] { background:#111111; color:#fff; } .ds-chip[aria-pressed=\"true\"] .n { color:#C9C7C2; } .ds-chip:focus-visible { outline:2px solid #111111; outline-offset:2px; }"
+    },
+    {
+      "name": "Filters Disclosure",
+      "kind": "chip",
+      "description": "Phones only (≤520px): collapses the filter groups; ink-filled when open, label carries the active count.",
+      "html": "<button class=\"ds-ftoggle\" aria-expanded=\"false\">Filters (1 on)</button>",
+      "css": ".ds-ftoggle { font-family: Archivo, 'Helvetica Neue', Helvetica, Arial, sans-serif; display:inline-flex; align-items:center; min-height:44px; padding:0 10px; border:1px solid #111111; border-radius:0; background:#FFFFFF; color:#111111; font-size:13px; line-height:1; cursor:pointer; transition:background-color .15s, color .15s; } .ds-ftoggle:hover { background:#F5ECE5; } .ds-ftoggle[aria-expanded=\"true\"] { background:#111111; color:#fff; } .ds-ftoggle:focus-visible { outline:2px solid #111111; outline-offset:2px; }"
+    },
+    {
+      "name": "View Navigation",
+      "kind": "nav",
+      "description": "Two named text views; the current one carries a 2px ink underline.",
+      "html": "<nav class=\"ds-views\" aria-label=\"Views\"><a href=\"#\" aria-current=\"page\">Footage</a><a href=\"#\">Labels</a></nav>",
+      "css": ".ds-views { font-family: Archivo, 'Helvetica Neue', Helvetica, Arial, sans-serif; display:flex; gap:4px; } .ds-views a { display:inline-flex; align-items:center; min-height:40px; padding:0 12px; font-size:15px; font-weight:550; text-decoration:none; color:#55534F; transition:color .15s; } .ds-views a:hover { color:#111111; } .ds-views a[aria-current=\"page\"] { color:#111111; box-shadow:inset 0 -2px 0 #111111; } .ds-views a:focus-visible { outline:2px solid #111111; outline-offset:2px; }"
+    },
+    {
+      "name": "Clip Plate",
+      "kind": "card",
+      "refersTo": "clip-plate",
+      "description": "A result: thumbnail contained in a 4:5 frame, name and length under an ink rule, matched moment below.",
+      "html": "<a class=\"ds-plate\" href=\"#\"><span class=\"frame\">Video</span><span class=\"cap\"><span class=\"name\">facial-room-2</span><span class=\"dur\">0:42</span></span><span class=\"hit\"><b>0:12</b> said “warm towels first”</span></a>",
+      "css": ".ds-plate { font-family: Archivo, 'Helvetica Neue', Helvetica, Arial, sans-serif; display:block; width:180px; background:#FFFFFF; border:1px solid #D6D5D0; color:#111111; text-decoration:none; font-variant-numeric:tabular-nums; transition:transform .25s cubic-bezier(.16,1,.3,1), box-shadow .25s cubic-bezier(.16,1,.3,1), border-color .15s; } .ds-plate:hover { transform:translateY(-2px); box-shadow:0 8px 18px -10px rgba(17,17,17,.45); border-color:#111111; } .ds-plate:focus-visible { outline:2px solid #111111; outline-offset:2px; } .ds-plate .frame { display:grid; place-items:center; aspect-ratio:4/5; background:#E3E2DD; font-size:13px; color:#55534F; } .ds-plate .cap { display:flex; justify-content:space-between; gap:8px; padding:8px 10px; border-top:1px solid #111111; font-size:13px; } .ds-plate .name { font-weight:550; } .ds-plate .dur { color:#55534F; } .ds-plate .hit { display:block; padding:0 10px 10px; font-size:12px; line-height:1.4; color:#55534F; } .ds-plate .hit b { color:#8A4B1F; font-weight:600; }"
+    },
+    {
+      "name": "Contains List with Share Bars",
+      "kind": "custom",
+      "description": "Signature: the label's ingredient rows, strongest first, each bar filled to its real share of frames.",
+      "html": "<div class=\"ds-label\"><div class=\"band\"></div><div class=\"in\"><h3>Contains <small>share of frames</small></h3><ul><li><span>face treatment</span><span class=\"meter\"><i style=\"--v:.82\"></i></span><span class=\"pc\">82%</span></li><li><span>hands</span><span class=\"meter\"><i style=\"--v:.46\"></i></span><span class=\"pc\">46%</span></li><li><span>towel</span><span class=\"meter\"><i style=\"--v:.18\"></i></span><span class=\"pc\">18%</span></li></ul></div></div>",
+      "css": ".ds-label { font-family: Archivo, 'Helvetica Neue', Helvetica, Arial, sans-serif; width:360px; background:#FFFFFF; border-left:1px solid #111111; color:#111111; font-size:15px; font-variant-numeric:tabular-nums; } .ds-label .band { height:8px; background:#8A4B1F; } .ds-label .in { padding:4px 28px 24px; } .ds-label h3 { display:flex; justify-content:space-between; align-items:baseline; margin:20px 0 0; padding-bottom:8px; border-bottom:1px solid #111111; font-size:15px; font-weight:700; } .ds-label small { font-size:12px; font-weight:400; color:#55534F; } .ds-label ul { margin:0; padding:0; list-style:none; } .ds-label li { display:grid; grid-template-columns:minmax(0,1fr) 88px 42px; align-items:center; gap:10px; min-height:40px; border-bottom:1px solid #D6D5D0; } .ds-label .meter { position:relative; height:6px; background:#ECE9E4; overflow:hidden; } .ds-label .meter i { position:absolute; inset:0; background:#8A4B1F; transform-origin:left; transform:scaleX(var(--v,0)); } .ds-label .pc { text-align:right; font-size:14px; font-weight:600; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Ingredient Label",
+    "overview": "\n**Creative North Star: \"The Ingredient Label\"**\n\nEvery clip in Glimpse reads like a product label: what it contains, how much of it, and its specs, printed plainly in black ink on white label stock. The screen is a shelf (warm grey ground) holding labelled plates (the results grid) and, beside it, one open label (the panel) that lists the clip's ingredients strongest first, each with a bar filled to its real share of frames. The interface is dense, flat, and typographic; the footage is the only imagery and the only thing with tone.\n\nThe system is built from print devices rather than app chrome: 1px black rules separate every part, square corners everywhere, one neo-grotesque at every size with tabular figures, and a single amber colour that marks the label band, the share bars and the clip that is open. It is a working tool (Operate mode), so information sits close together, controls are named in words, and motion only ever explains a change in the data.",
+    "keyCharacteristics": [
+      "White label stock on a warm grey shelf, black ink, 1px black rules.",
+      "Square corners on everything except faces, which are round.",
+      "One typeface (Archivo, self-hosted, variable 100–900), tabular figures throughout.",
+      "One accent, amber glass, reserved for the band, share bars, matched moments and the open clip.",
+      "Flat surfaces; the only shadow is the soft lift of a hovered plate.",
+      "Motion is GSAP-driven, short, and rests completely under reduced motion."
+    ],
+    "rules": [
+      {
+        "name": "The Category Code Rule",
+        "body": "Colour belongs to the kind of label, and only six hues exist: Offer, Yours (Amber Glass), Shows, Shot, Filmed and Details. A hue marks a label of its kind everywhere (tile tags, filter swatches and pressed chips, share bars, Details rows, Labels-page groups) and nothing else; it is never a surface fill beyond its pale wash behind a tag.",
+        "section": "colors"
+      },
+      {
+        "name": "The Printed Rule",
+        "body": "Structure is drawn with 1px Ink rules; Hairline is only for dividing rows of the same list. Areas are separated by rules, not by grey panels; Shelf Ground appears inside stock only as a table group-row band or a hover wash.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Face Rule",
+        "body": "Archivo is the only typeface. Weight steps are 400, 550, 600, 700, 750; figures are always tabular so durations, counts and percentages align in columns.",
+        "section": "typography"
+      },
+      {
+        "name": "The Lifted Plate Rule",
+        "body": "The plate lift is the one cast shadow in the system and it appears only in response to hover. No resting surface casts a shadow.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do draw structure with 1px Ink rules and keep every corner square; round only faces.",
+      "Do reserve Amber Glass for the label band, share bars, matched-moment times and the open clip.",
+      "Do set every size in Archivo with tabular figures, building hierarchy from weight (400 to 750) and size (12 to 28px).",
+      "Do show quantities as a share bar plus a right-aligned figure, strongest first.",
+      "Do make motion explain a data change (panel entry, bars printing their share, Flip on result changes) and let it rest fully under reduced motion.",
+      "Do keep touch targets at the tap token (32px, 44px on coarse pointers)."
+    ],
+    "donts": [
+      "Don't use the dark media-library default: grey panels, a blue accent, glowing thumbnails.",
+      "Don't cast shadows on resting surfaces; the plate lift on hover is the only cast shadow.",
+      "Don't add a second typeface, a second accent hue (Danger Red is for destruction and errors only), or uppercase tracked labels.",
+      "Don't round buttons, chips, fields or plates.",
+      "Don't crop thumbnails to fill; keep the clip's true orientation inside the 4:5 frame."
+    ]
+  }
+}

@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glimpse</title>
+<meta name="description" content="Your footage library, searchable by what is in each shot, what was said and who is in it.">
+<meta name="theme-color" content="#ffffff">
+<script>/* before first paint, so night mode never flashes white: saved choice, else the system setting */
+document.documentElement.dataset.theme = localStorage.getItem('glimpse-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'night' : 'day');
+document.documentElement.dataset.side = localStorage.getItem('glimpse-side') || 'shown';</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='3' fill='%23111'/%3E%3Crect x='7' y='22' width='18' height='3' fill='%23C98A5B'/%3E%3Crect x='7' y='8' width='18' height='2' fill='%23fff'/%3E%3Crect x='7' y='13' width='11' height='2' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="app.css">
+<script src="vendor/gsap.min.js" defer></script>
+<script src="vendor/Flip.min.js" defer></script>
+<script src="app.js" defer></script>
+</head>
+<body data-view="library">
+<a class="skip" href="#results">Skip to results</a>
+
+<svg width="0" height="0" class="sprite" aria-hidden="true">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20 20"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="10.5" height="10.5"/><path d="M15 9V4.5H4.5V15H9"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5.5M11 6l-6 6 6 6"/></symbol>
+  <symbol id="i-sidebar" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15"/><path d="M9.5 4.5v15"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M19.5 14.6A7.5 7.5 0 0 1 9.4 4.5a7.5 7.5 0 1 0 10.1 10.1Z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
+</svg>
+
+<header class="bar">
+  <button type="button" class="tbtn side-toggle" id="side-toggle" aria-controls="side" aria-expanded="true" aria-label="Hide sidebar" title="Hide sidebar  [">
+    <svg class="i" aria-hidden="true"><use href="#i-sidebar"/></svg>
+  </button>
+  <a class="mark" href="/" aria-label="Glimpse, all footage">Glimpse</a>
+  <form class="search" id="search" role="search">
+    <label class="sr" for="q">Search your footage</label>
+    <svg class="i" aria-hidden="true"><use href="#i-search"/></svg>
+    <input id="q" name="q" type="search" autocomplete="off" spellcheck="false"
+           placeholder="Describe a shot or what was said">
+    <output id="count" for="q" aria-live="polite"></output>
+  </form>
+  <nav class="views" aria-label="Views">
+    <a href="/" data-view="library">Footage</a>
+    <a href="/?view=labels" data-view="labels">Labels</a>
+  </nav>
+  <button type="button" class="tbtn theme" id="theme" aria-pressed="false" aria-label="Night mode" title="Night mode">
+    <svg class="i moon" aria-hidden="true"><use href="#i-moon"/></svg><svg class="i sun" aria-hidden="true"><use href="#i-sun"/></svg>
+  </button>
+</header>
+
+<div class="layout">
+  <aside class="side" id="side" aria-labelledby="side-h">
+   <div class="side-in">
+    <div class="side-head">
+      <h2 class="side-title" id="side-h">Your library</h2>
+      <p class="meta" id="lib-meta"></p>
+      <button type="button" class="chip filters-toggle" id="filters-toggle" aria-expanded="false" aria-controls="filters">Filters</button>
+    </div>
+    <div class="filters" id="filters" role="group" aria-label="Filter by label or person"></div>
+    <div class="side-foot" id="side-foot"></div>
+   </div>
+  </aside>
+  <main id="results" tabindex="-1">
+    <section id="library" aria-labelledby="library-h">
+      <h1 class="sr" id="library-h">Footage</h1>
+      <p class="notice" id="notice" role="status" hidden></p>
+      <ul class="grid" id="grid" aria-label="Files"></ul>
+    </section>
+    <section id="labels" aria-labelledby="labels-h" hidden>
+      <h1 id="labels-h">Labels</h1>
+      <p class="lede">Rename a label everywhere, merge two by giving one the other's name, delete one from every file, or teach Glimpse a new one and it finds the matching shots itself. Changes are kept when you index again.</p>
+      <form class="teach" id="teach">
+        <h2>Teach a new label</h2>
+        <div class="teach-fields">
+          <label>Name <input name="name" required maxlength="40" placeholder="gift card" autocomplete="off"></label>
+          <label>What it looks like <input name="prompt" required minlength="3" maxlength="200" autocomplete="off"
+                 placeholder="a hand holding a gift card at the front desk"></label>
+          <label>Kind <select name="kind"><option value="about">Shows</option><option value="shot">Shot</option></select></label>
+          <button class="btn" type="submit">Teach label</button>
+        </div>
+        <p class="form-status" id="teach-status" role="status"></p>
+      </form>
+      <p class="form-status" id="table-status" role="status"></p>
+      <table class="ltable" id="ltable">
+        <caption class="sr">All labels</caption>
+        <thead><tr><th scope="col">Label</th><th scope="col">Kind</th><th scope="col" class="num">Files</th>
+          <th scope="col">Looks for</th><th scope="col"><span class="sr">Actions</span></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </section>
+  </main>
+  <aside class="panel" id="panel" aria-label="The open clip"></aside>
+</div>
+<datalist id="label-list"></datalist>
+</body>
+</html>
