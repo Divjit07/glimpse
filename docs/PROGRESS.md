@@ -1,20 +1,20 @@
 # Glimpse handoff · 2026-12-26
 
-**Start here.** Git contains the original Mac app and shared documentation. The next engineering task is to reconcile the saved Phase 2 prototype with the current checkout in a private working copy. Keep app changes local. The owner will test real client footage personally at a later stage.
+**Start here.** `main` holds the current Mac app and the shared documentation. The next engineering task is to bring the useful parts of `codex/phase-2` into it by hand. The owner will test real client footage personally at a later stage.
 
 ## What can I run?
 
 | Source | Evidence | Limits |
 | --- | --- | --- |
-| Git application baseline at a383a2b | Local indexing, visual and transcript search, playback, tags, faces, browser and CLI. Nine core checks passed in a clean copy. | Legacy industry prompts and promotional rules remain. No Studio or optional vision command in this revision. |
-| Separate Glimpse-Phase2.zip | Recovered and checked separately. Twelve core checks and one simulated vision test passed. | Outside Git. A fresh clone will not contain this code. No verified live Instruct inference. |
-| Later Studio and Analyze experiments | Design and experimental results recorded below. | Uncommitted workspace changes were lost on reset. Look for a newer owner copy before rebuilding. |
+| `main` | Everything in the original app, plus a library per client, footage and brand-kit uploads, takes (A-roll or B-roll, in and out) with eyes, focus and words checks, Good and Bad marks, Best first, More like this, cleaned speech and full-quality cuts. Thirty core checks passed on a Mac. | The spa label set is used only for a spa client, but the offer label applies to every client. A file that is moved, renamed or changed loses its labels and marks on the next scan. No Studio or vision command. |
+| Branch `codex/phase-2` | Quick scan, 113 industry-neutral labels, a rescan that keeps label corrections, a double-click launcher and optional Ollama descriptions. Twelve core checks and one simulated vision test passed. | Built on the original app, so it has no clients or takes. It conflicts with `main` in eight files. Never run with a real vision model. |
+| Later Studio and Analyze experiments | Notes only, below and in `docs/EXPERIMENT_HISTORY.md` on `codex/phase-2`. | **Not built.** The code was lost before it was saved. |
 
-The [roadmap](FEATURE_ROADMAP.md) tracks scope. The counts at this handoff are one baseline capability, seven partial, five prototypes and 32 planned. A prototype label does not imply recoverable source or a completed feature.
+The [roadmap](FEATURE_ROADMAP.md) tracks scope. The counts at this handoff are one baseline capability, twelve partial, four prototypes and 28 planned. A prototype label does not imply recoverable source or a completed feature.
 
 ## Recover the neutral build
 
-1. Check local branches, untracked files and any newer source before merging. The saved archive has SHA-256 `99c2ac0928d228255c09486873af3bda5626c0ae29c31c690013ea8fb699abac`. Obtain it from the owner if absent. Extract separately. Never overwrite a working library.
+1. The saved archive is unpacked on `codex/phase-2` (commit 1d237d9). Check it out separately. Never overwrite a working library.
 2. Compare code and lockfiles against the baseline. Review the 113 neutral prompts in vocabulary.json, separate data-general directory, confidence gates, Quick mode, staged reindex, manual edits, vision.py and CLI/search integration. Exclude databases and media. If no archive is available, implement these behaviors from the guides with regression tests.
 3. Run [evaluation](EVALUATION.md) in a disposable checkout. Validate corrections through a model change and simulated interruption before moving a library. Keep a local checkpoint after each verified change.
 4. Continue with the [delivery queue](IMPLEMENTATION_PLAN.md). Record the actual revision, tests and outstanding risks here.

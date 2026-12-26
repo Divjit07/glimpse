@@ -69,10 +69,16 @@ a { color: inherit; text-underline-offset: 3px; text-decoration-thickness: 1px; 
 /* ---- top bar ---- */
 .bar {
   position: sticky; top: 0; z-index: 10; height: var(--bar-h);
-  display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto auto; align-items: center; gap: 32px;
+  display: grid; grid-template-columns: auto auto auto minmax(0, 1fr) auto auto; align-items: center; gap: 32px;
   padding: 0 32px; background: var(--stock); border-bottom: 1px solid var(--rule);
 }
 .mark { font-size: 24px; font-weight: 750; letter-spacing: -.03em; text-decoration: none; }
+.client { margin-left: -16px; }
+.client select {
+  height: 40px; max-width: 220px; padding: 0 12px; border: 1px solid var(--rule); border-radius: 0;
+  background: var(--stock); font-size: 15px; font-weight: 550;
+}
+.client select:focus { outline: 0; box-shadow: inset 0 0 0 1px var(--ink); }
 .search {
   display: flex; align-items: center; gap: 12px; height: 48px; padding: 0 16px;
   border: 1px solid var(--rule); background: var(--stock); max-width: 880px;
@@ -154,6 +160,19 @@ main { padding: 24px 32px 64px; min-height: calc(100dvh - var(--bar-h)); outline
   transition: background-color .15s, color .15s, transform .1s;
 }
 .chip:hover { background: var(--amber-tint); }
+.takebar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 14px; }
+.takebar .gap { width: 10px; }
+.takebar .chip[aria-current] { background: var(--ink); color: var(--on-fill); }
+.takebar .chip svg { width: 12px; height: 12px; vertical-align: -1px; }
+.takebar .bars { flex-basis: 100%; margin: 4px 0 0; font-size: 12px; color: var(--ink-2); }
+/* a take's verdict: Not usable takes the danger colour; Picture only, amber; Ready stays quiet */
+.tag.verdict[data-v="no"] { --c: var(--danger); --c-tint: var(--danger-tint); }
+.tag.verdict[data-v="voiceover"] { --c: var(--amber); --c-tint: var(--amber-tint); }
+#take-check .verdict { padding: 3px 6px; font-size: 13px; background: var(--c-tint, var(--amber-tint)); color: var(--c, var(--ink)); }
+#take-check .verdict-line { font-size: 14px; margin: 0 0 10px; }
+#take-check small { color: var(--ink-2); }
+#take-check .marks { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 8px; }
+#take-check .more-like { font-size: 14px; color: var(--amber); }
 .chip:active { transform: translateY(1px); }
 .chip .n { color: var(--ink-2); }
 .chip[aria-pressed="true"] { background: var(--ink); color: var(--on-fill); }
@@ -328,7 +347,7 @@ body.has-file .panel {
 .lib-actions p { font-size: 14px; color: var(--ink-2); }
 
 /* ---- labels view ---- */
-#labels h1 { font-size: 28px; letter-spacing: -.025em; line-height: 1.1; }
+#labels h1, #upload h1, #new h1 { font-size: 28px; letter-spacing: -.025em; line-height: 1.1; }
 .lede { margin-top: 8px; max-width: 68ch; color: var(--ink-2); }
 .teach { margin-top: 24px; padding: 20px; background: var(--stock); border: 1px solid var(--rule); }
 .teach h2 { font-size: 15px; font-weight: 700; margin-bottom: 12px; }
@@ -362,12 +381,48 @@ body.has-file .panel {
 .confirm { display: inline-flex; gap: 8px; align-items: center; font-size: 14px; }
 
 /* ---- smaller screens: the label becomes a full-screen sheet ---- */
+/* ---- upload and new client views ---- */
+.drops { margin-top: 24px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.drop {
+  display: flex; flex-direction: column; gap: 14px; min-height: 260px; padding: 20px;
+  background: var(--stock); border: 1px dashed var(--rule); transition: background-color .15s;
+}
+.drop.over { border-style: solid; background: var(--amber-tint); box-shadow: inset 0 0 0 1px var(--amber); }
+.drop h2, .kit h3 { font-size: 15px; font-weight: 700; }
+.drop > p { font-size: 14px; color: var(--ink-2); max-width: 56ch; }
+.drop-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+label.btn { cursor: pointer; }
+label.btn:has(input:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
+.queue:empty { display: none; }
+.queue li {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; padding: 8px 0;
+  border-bottom: 1px solid var(--hair); font-size: 13px;
+}
+.queue .qname { overflow-wrap: anywhere; }
+.queue .qstate { color: var(--ink-2); }
+.queue li.bad .qstate { color: var(--danger); }
+.index-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
+.index-line .form-status { margin: 0; flex: 1 1 24ch; }
+.index-line .link { font-size: 13px; color: var(--ink-2); }
+.kit { display: grid; gap: 16px; border-top: 1px solid var(--rule); padding-top: 14px; }
+.kit h3 + * { margin-top: 8px; }
+.kit li { padding: 6px 0; border-bottom: 1px solid var(--hair); font-size: 14px; }
+.kit li a { overflow-wrap: anywhere; }
+.kit .meta, .kit p { font-size: 13px; color: var(--ink-2); max-width: 60ch; }
+.swatches { display: flex; flex-wrap: wrap; gap: 10px; }
+.swatch { display: grid; gap: 4px; font-size: 12px; color: var(--ink-2); }
+.swatch i { display: block; width: 44px; height: 44px; border: 1px solid var(--hair); }
+.new-fields { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
+
 @media (max-width: 1180px) { :root { --panel-w: 360px; --side-w: 232px; } .inner { padding: 0 22px 40px; } .player { margin: 20px -22px 0; } }
 @media (max-width: 960px) {
   .bar { height: auto; grid-template-columns: 1fr auto; gap: 8px 16px; padding: 10px 16px 12px; }
   .search { grid-column: 1 / -1; grid-row: 2; max-width: none; }
   .layout, body.has-file .layout { grid-template-columns: minmax(0, 1fr); }
-  .bar { grid-template-columns: 1fr auto auto; }
+  .bar { grid-template-columns: auto minmax(0, 1fr) auto auto; }
+  .client { margin-left: 0; min-width: 0; }
+  .client select { width: 100%; }
+  .drops { grid-template-columns: minmax(0, 1fr); }
   .theme { margin-left: -12px; }
   /* the sidebar becomes a strip above the footage: its summary, active filters, and a Filters button for the rest */
   .side { position: static; height: auto; overflow: visible; border-right: 0; border-bottom: 1px solid var(--rule); }
@@ -392,6 +447,13 @@ body.has-file .panel {
   .ltable td[data-label]::before { content: attr(data-label) ": "; color: var(--ink-2); font-size: 13px; }
 }
 @media (max-width: 520px) {
+  /* the client picker gets its own row; the nav keeps the first */
+  .bar { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .client { grid-column: 1 / -1; grid-row: 2; }
+  .client select { max-width: none; }
+  .search { grid-row: 3; }
+  .views { justify-content: flex-end; }
+  .views a { padding: 0 8px; }
   .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .search input { font-size: 16px; }
   #count { display: none; }

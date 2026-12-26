@@ -1,6 +1,8 @@
 # Architecture and interfaces
 
-## Current application at a383a2b
+## Current application
+
+The table covers the original modules. `projects.py`, `takes.py`, `checks.py`, `faces.swift` and `pdfpages.swift` came later: see What's where in the [README](../README.md).
 
 The Mac runs a Python process for indexing and a loopback FastAPI server for the browser. The native source files stay in place. The browser opens a local address, and the CLI returns paths, timestamps, specs, tags and evidence.
 

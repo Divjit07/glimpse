@@ -202,6 +202,15 @@ nvtx = [
 ]
 
 [[package]]
+name = "dacite"
+version = "1.9.3"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/cf/b5/d6ffee20bd4de195d49c9d0587e79bea07e995246e9fc4bd3369f9c491de/dacite-1.9.3.tar.gz", hash = "sha256:0941c63c6c87eb148cea1560ef65db883a1515bd1440275ad1b9330806ba4be8", size = 22777, upload-time = "2026-11-24T08:44:08.065Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/07/37/b65fe29f4dd0edb6c550916439bda4b351f1bda385740ebe29a4fcc1fead/dacite-1.9.3-py3-none-any.whl", hash = "sha256:709a5ce19b3e888ddc488aa07c3cb6c9829197645e5ecd4e517a7cc1d9f40529", size = 16973, upload-time = "2026-11-24T08:44:07.035Z" },
+]
+
+[[package]]
 name = "fastapi"
 version = "0.168.0"
 source = { registry = "https://pypi.org/simple" }
@@ -284,6 +293,7 @@ dependencies = [
     { name = "numpy" },
     { name = "open-clip-torch" },
     { name = "opencv-python-headless" },
+    { name = "parakeet-mlx" },
     { name = "pillow" },
     { name = "sentencepiece" },
     { name = "torch" },
@@ -298,6 +308,7 @@ requires-dist = [
     { name = "numpy" },
     { name = "open-clip-torch" },
     { name = "opencv-python-headless" },
+    { name = "parakeet-mlx", specifier = "==0.8.2" },
     { name = "pillow" },
     { name = "sentencepiece", specifier = ">=0.2.3" },
     { name = "torch" },
@@ -496,6 +507,33 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/d6/54/cfe61301667036ec958cb99bd3efefba235e65cdeb9c84d24a8293ba1d90/mdurl-0.1.2.tar.gz", hash = "sha256:bb413d29f5eea38f31dd4754dd7377d4465116fb207585f97bf925588687c1ba", size = 8729, upload-time = "2022-08-14T12:40:10.846Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/b3/38/89ba8ad64ae25be8de66a6d463314cf1eb366222074cfda9ee839c56a4b4/mdurl-0.1.2-py3-none-any.whl", hash = "sha256:84008a41e51615a49fc9966191ff91509e3c40b939176e643fd50a5c2196b8f8", size = 9979, upload-time = "2022-08-14T12:40:09.779Z" },
+]
+
+[[package]]
+name = "mlx"
+version = "0.33.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "mlx-metal", marker = "sys_platform == 'darwin'" },
+]
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/8a/c0/3a36d97dac560ffd1fb7d36d4ffd702c1808881fb0a2b9dedeede2f2aadb/mlx-0.33.0-cp312-cp312-macosx_15_0_arm64.whl", hash = "sha256:974ab0b9e187299e15bae3d12faf7978d6980e062e4df0bceb66fdb7981144ce", size = 688576, upload-time = "2026-12-18T07:27:23.401Z" },
+    { url = "https://files.pythonhosted.org/packages/e1/1d/07fa0b9571a0514e7894c35db0ee01c5ff86bad408fa923d9b962e2258d5/mlx-0.33.0-cp312-cp312-macosx_26_0_arm64.whl", hash = "sha256:ee09bb5d64c33fac8fbd19dbe3ce5af2f97eedd9bf1402ad0fda36cf6dc887f5", size = 688611, upload-time = "2026-12-18T07:27:24.964Z" },
+    { url = "https://files.pythonhosted.org/packages/b5/6e/ecc57f56a3fa9f0426c63aaa1def2e02d27a26fb43c24fec349ea479f48e/mlx-0.33.0-cp312-cp312-macosx_27_0_arm64.whl", hash = "sha256:a5bfc218a80489e212fbb80759775671f40faf520176df9369ee72070ef03b6f", size = 688610, upload-time = "2026-12-18T07:27:26.681Z" },
+    { url = "https://files.pythonhosted.org/packages/80/ff/9e5ef623851bf99c39606a507fc28293e82bb93f6f215d6cf1fed53c8e04/mlx-0.33.0-cp312-cp312-manylinux_2_39_aarch64.whl", hash = "sha256:a11b05b6d38a76eb7295463758c2fa2a5b10c35427e8ef691d9dcbe02145c0e2", size = 709399, upload-time = "2026-12-18T07:27:28.175Z" },
+    { url = "https://files.pythonhosted.org/packages/da/cc/357b2aab466d3d52f6a5979164833140af584f428846a922021037ba531b/mlx-0.33.0-cp312-cp312-manylinux_2_39_x86_64.whl", hash = "sha256:178e7ce4a3d64fbd42569f2361fdb266b1715b0644c9534518bddb85338a0a60", size = 809401, upload-time = "2026-12-18T07:27:29.943Z" },
+    { url = "https://files.pythonhosted.org/packages/49/a0/a013bfe7176b05fc1790357a22110e02c640625830918397b3aa283e29cc/mlx-0.33.0-cp312-cp312-win_amd64.whl", hash = "sha256:346294d03e704544502f96e9d93e3d0d28930b531e31ed6fa144b057ae9ad473", size = 667001, upload-time = "2026-12-18T07:27:31.282Z" },
+    { url = "https://files.pythonhosted.org/packages/d5/c3/200948d519cc12a99ef701246c0fc6dabcd83ddc7402872c51e7ddb25d5e/mlx-0.33.0-cp312-cp312-win_arm64.whl", hash = "sha256:97503f17ef7ad54206aa776fbb08319575afc19c5cadb0d9fdf282e6a9a79b72", size = 660109, upload-time = "2026-12-18T07:27:32.906Z" },
+]
+
+[[package]]
+name = "mlx-metal"
+version = "0.33.0"
+source = { registry = "https://pypi.org/simple" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/40/38/cf323af2368b4475c7d61fec941e39c7d70f5c0f1d2908abbb3ee32209a7/mlx_metal-0.33.0-py3-none-macosx_15_0_arm64.whl", hash = "sha256:fa23fed91f314ab5582aafc3aef731d16b4f0ac311322363fa604817cdbaa193", size = 46719870, upload-time = "2026-12-18T07:26:58.334Z" },
+    { url = "https://files.pythonhosted.org/packages/ca/61/cf1053951a27d0026b634f4ad46b860ff082404c44836e24a6af7ea80d0e/mlx_metal-0.33.0-py3-none-macosx_26_0_arm64.whl", hash = "sha256:a9d7fdb8586e99280ab25e3d9b978a00951f8147e8f23e2cec54c85bbd299fb7", size = 82398488, upload-time = "2026-12-18T07:27:01.706Z" },
+    { url = "https://files.pythonhosted.org/packages/e6/a0/07d860dc4c2a7502c8620a454975095e5423c3fa5686d9cbf69cb9698a11/mlx_metal-0.33.0-py3-none-macosx_27_0_arm64.whl", hash = "sha256:badd3decd5bbd9ddd905a6f35e5ac6111a72a43294acd0679b5414ab9dafc6e0", size = 83275527, upload-time = "2026-12-18T07:27:05.074Z" },
 ]
 
 [[package]]
@@ -767,6 +805,22 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/c3/75/ffb1dc0ed12352139fb4ca0e3fde4325a23e3d0f3f40efe89717bc4f557b/packaging-26.4.tar.gz", hash = "sha256:c4b671c41ddb9bf26e543c37723610d28fb6bf7affc4da17cf048d419d2c062a", size = 355877, upload-time = "2026-11-23T21:44:11.152Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/ba/7b/5504f91c9c2733f693d7759e50ede5d27119d4da7e5836c46d3b5ff81d56/packaging-26.4-py3-none-any.whl", hash = "sha256:81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2", size = 140049, upload-time = "2026-11-23T21:44:09.531Z" },
+]
+
+[[package]]
+name = "parakeet-mlx"
+version = "0.8.2"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "dacite" },
+    { name = "huggingface-hub" },
+    { name = "mlx" },
+    { name = "numpy" },
+    { name = "typer" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/ed/2f/27d1b9ba8b53e9b1d12770f113410c17ce631a2ed295bda303cd182c5a93/parakeet_mlx-0.8.2.tar.gz", hash = "sha256:fe47c95a522cc86bd000e36c4cc2ce45d0ce7b4b323619ac0eba74c8e3b40df3", size = 44654, upload-time = "2026-12-15T05:07:16.1Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/72/95/572508841bfc53d2e88c98b4cd6c9fdd77a1a3e58e68a7fb5207aeb76ea9/parakeet_mlx-0.8.2-py3-none-any.whl", hash = "sha256:11625f3a01dc7255619355bbb8492c1f02b3cb13206ee8d059f8f621dab8d6ef", size = 42908, upload-time = "2026-12-15T05:07:08.492Z" },
 ]
 
 [[package]]

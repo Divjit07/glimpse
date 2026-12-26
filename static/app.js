@@ -1,5 +1,5 @@
 'use strict';
-// Glimpse front end. The URL holds the whole state (?q, label, person, file, t, view), so any view can be
+// Glimpse front end. The URL holds the whole state (?p client, q, label, person, file, t, view), so any view can be
 // linked, reloaded, or opened directly by Claude.
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -13,12 +13,19 @@ const KIND_ORDER = Object.keys(KIND);
 const AI = new Set(['about', 'shot']);
 const FACTS = ['format', 'sound', 'people', 'year', 'use'];
 const FILE_KIND = { video: 'Video', image: 'Photo', audio: 'Audio' };
-const KEYS = ['view', 'q', 'label', 'person', 'file', 't'];
+const KEYS = ['p', 'view', 'show', 'only', 'sort', 'like', 'q', 'label', 'person', 'file', 't', 'take', 'to'];
+const ONLY = [['', 'All'], ['A', 'A-roll'], ['B', 'B-roll'], ['yes', 'Ready'], ['voiceover', 'Picture only'], ['no', 'Not usable'], ['unchecked', 'Not checked']];
+// A take's verdict (checks.py): ready to use; good picture but words you can't make out (use it under a voiceover); not usable.
+const VERDICT = { ready: 'Ready', voiceover: 'Picture only', no: 'Not usable' };
+const CHECKS = [['eyes', 'Eyes on the lens', 'A'], ['focus', 'Faces sharp', 'AB'], ['clear', 'Words clear', 'A']];
+const WHY = [['eyes', 'Eyes off the lens'], ['focus', 'Out of focus'], ['sound', 'Can’t hear the words'], ['other', 'Something else']];
+const VIEWS = ['library', 'upload', 'labels', 'new'];
 const reduceQ = matchMedia('(prefers-reduced-motion: reduce)');
 const lang = new Intl.DisplayNames(['en'], { type: 'language' });
 
 let labels = [], people = [], results = [], byId = new Map(), lib = null;
-let lastKey = null, openId = null, openFile = null, booted = false, searchSeq = 0;
+let lastKey = null, openId = null, openKey = null, openFile = null, booted = false, searchSeq = 0;
+let clients = [], shownP = null, pollTimer = null;
 
 // ---------- small helpers ----------
 function el(tag, attrs = {}, ...kids) {
@@ -45,15 +52,21 @@ const pct = v => Math.round(v * 100) + '%';
 const stem = name => name.replace(/\.[^.]+$/, '').trim();
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const enc = encodeURIComponent;
+const current = () => clients.find(c => c.slug === shownP) || null;
+const dataSrc = rel => `/data/${enc(shownP)}/${rel}`;  // previews and face crops, from this client's library
+const mediaSrc = id => `/media/${id}?p=${enc(shownP)}`;
+const takeSrc = id => `/take/${id}?p=${enc(shownP)}`;  // a take's own full-quality cut
+const home = path => path.replace(/^\/Users\/[^/]+/, '~');
 
 async function api(url, opts = {}) {
+  if (shownP && url.startsWith('/api/') && !url.startsWith('/api/projects')) url += (url.includes('?') ? '&' : '?') + 'p=' + enc(shownP);
   const init = { method: opts.method || 'GET' };
   if (opts.body) { init.headers = { 'Content-Type': 'application/json' }; init.body = JSON.stringify(opts.body); }
   const r = await fetch(url, init);
   if (!r.ok) {
     let msg = r.statusText;
     try { const j = await r.json(); msg = typeof j.detail === 'string' ? j.detail : (j.detail?.[0]?.msg || msg); } catch { /* keep statusText */ }
-    throw new Error(msg);
+    throw Object.assign(new Error(msg), { status: r.status });
   }
   return r.json();
 }
@@ -91,24 +104,41 @@ function go(changes, { replace = false, focus = false } = {}) {
 }
 
 async function route({ focus = false } = {}) {
-  const s = readState();
-  document.body.dataset.view = s.view === 'labels' ? 'labels' : 'library';
-  $('#library').hidden = s.view === 'labels';
-  $('#labels').hidden = s.view !== 'labels';
-  for (const a of document.querySelectorAll('.views a')) {
-    if (a.dataset.view === document.body.dataset.view) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  let s = readState();
+  if (s.view !== 'new' && !clients.some(c => c.slug === s.p)) {  // no client in the address: the last one used, else the first
+    const last = localStorage.getItem('glimpse-client');
+    const p = (clients.find(c => c.slug === last) || clients[0])?.slug;
+    history.replaceState(null, '', p ? href({ p }) : href({ p: '', view: 'new' }));
+    s = readState();
   }
+  if (s.p && s.p !== shownP) await switchClient(s.p);
+  const view = VIEWS.includes(s.view) ? s.view : 'library';
+  document.body.dataset.view = view;
+  for (const v of VIEWS) $('#' + v).hidden = v !== view;
+  for (const a of document.querySelectorAll('.views a')) {
+    a.href = href({ view: a.dataset.view === 'library' ? '' : a.dataset.view, file: '', t: '' });
+    if (a.dataset.view === view) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  }
+  renderClients();
   if (document.activeElement !== $('#q')) $('#q').value = s.q;
+  if (view === 'new') {
+    setPanelOpen(false); noFile();
+    document.title = 'New client · Glimpse';
+    if (focus || !clients.length) $('#new-client input[name="name"]').focus();
+    return;
+  }
   if (!lib) await loadLib();
   renderSide(s);
-  if (s.view === 'labels') renderLabels();
+  if (view === 'labels') renderLabels();
+  else if (view === 'upload') renderUpload();
   else {
-    const key = [s.q, s.label, s.person].join('\u0000');
+    renderTakebar(s);
+    const key = [s.q, s.label, s.person, s.show, s.only, s.sort, s.like].join('\u0000');
     if (key !== lastKey) { lastKey = key; runSearch(s); } else markOpen(s);
   }
   setPanelOpen(!!s.file);
   if (s.file) await showFile(s.file, s, focus); else noFile();
-  document.title = [openFile && s.file ? stem(openFile.name) : s.view === 'labels' ? 'Labels' : s.q, 'Glimpse'].filter(Boolean).join(' · ');
+  document.title = [openFile && s.file ? stem(openFile.name) : view === 'labels' ? 'Labels' : view === 'upload' ? 'Upload' : s.q, current()?.name, 'Glimpse'].filter(Boolean).join(' · ');
 }
 
 // ---------- footage: filters, search, grid ----------
@@ -136,7 +166,7 @@ function renderFilters(s) {
         const on = s.person === String(p.id), name = p.name || `Person ${p.id}`;
         return el('button', { type: 'button', class: 'face', 'aria-pressed': String(on), title: name,
           'aria-label': `${name}, ${plural(p.files, 'file')}`, onclick: () => go({ person: on ? '' : String(p.id), t: '', view: '' }) },
-          el('img', { src: '/data/' + p.crop, alt: '' }));
+          el('img', { src: dataSrc(p.crop), alt: '' }));
       }))));
   }
   $('#filters').replaceChildren(...kids);
@@ -148,6 +178,7 @@ function renderFilters(s) {
 
 // The sidebar: what is in the library, its labels as filters, and where to change them.
 function renderSide(s) {
+  $('#side-h').textContent = current()?.name || 'Your library';
   $('#lib-meta').textContent = lib ? [plural(lib.files, 'file'), lib.videos && plural(lib.videos, 'video'),
     lib.photos && plural(lib.photos, 'photo'), lib.audio && `${lib.audio} audio`,
     lib.seconds && `${clock(lib.seconds)} of footage`].filter(Boolean).join(' · ') : '';
@@ -157,7 +188,7 @@ function renderSide(s) {
     lib ? el('dl', { class: 'specs' }, spec('People', String(lib.people)), spec('Labels', String(labels.length))) : null,
     el('p', { class: 'meta' }, `${count(k => AI.has(k))} labels found by looking, ${count(k => FACTS.includes(k))} read from the files, `
       + `${count(k => k === 'custom')} added by you.`),
-    s.view === 'labels' ? null : el('a', { class: 'btn quiet', href: '/?view=labels' }, 'Manage labels'));
+    s.view === 'labels' ? null : el('a', { class: 'btn quiet', href: href({ view: 'labels', file: '', t: '' }) }, 'Manage labels'));
 }
 async function loadLib() { try { lib = await api('/api/library'); } catch { lib = null; } }
 
@@ -170,9 +201,13 @@ async function runSearch(s) {
     if (s.q) p.set('q', s.q);
     if (s.label) p.set('tag', s.label);
     if (s.person) p.set('person', s.person);
-    const items = await api('/api/search?' + p);
+    const takes = s.show === 'takes';
+    if (takes && s.only) p.set(/^[AB]$/.test(s.only) ? 'kind' : 'use', s.only);
+    if (takes && s.sort) p.set('sort', s.sort);
+    if (takes && s.like) p.set('like', s.like);
+    const items = await api((takes ? '/api/takes?' : '/api/search?') + p);
     if (seq !== searchSeq) return;
-    results = items; byId = new Map(items.map(it => [String(it.id), it]));
+    results = items; byId = takes ? new Map() : new Map(items.map(it => [String(it.id), it]));
     renderGrid(readState());
   } catch (e) {
     if (seq !== searchSeq) return;
@@ -196,11 +231,11 @@ function notice(...parts) {
 }
 
 function renderGrid(s) {
-  const grid = $('#grid'), nodes = results.map(it => card(it, s));
-  const moments = s.q ? results.reduce((sum, it) => sum + (it.moments?.length || 0), 0) : 0;
-  $('#count').value = results.length ? [plural(results.length, 'file'), moments && plural(moments, 'moment')].filter(Boolean).join(' · ') : '';
+  const takes = s.show === 'takes', grid = $('#grid'), nodes = results.map(it => (takes ? takeCard : card)(it, s));
+  const moments = s.q && !takes ? results.reduce((sum, it) => sum + (it.moments?.length || 0), 0) : 0;
+  $('#count').value = results.length ? [plural(results.length, takes ? 'take' : 'file'), moments && plural(moments, 'moment')].filter(Boolean).join(' · ') : '';
   if (results.length) notice();
-  else if (!s.q && !s.label && !s.person) notice('No footage yet. Index a folder with ', el('code', {}, 'uv run glimpse.py index ~/Movies/YourFolder'), ', then reload this page.');
+  else if (!s.q && !s.label && !s.person) notice(`No footage for ${current()?.name || 'this client'} yet. `, el('a', { href: href({ view: 'upload' }) }, 'Upload the shoot'), ' and Glimpse indexes it by itself.');
   else notice(`Nothing matches${s.q ? ` “${s.q}”` : ''}${s.label ? ` with the label “${s.label}”` : ''}${s.person ? ' with that person' : ''}. `,
     s.q ? 'Try fewer words, or describe what is in the shot. ' : '', el('a', { href: '/' }, 'Show all footage'));
 
@@ -221,9 +256,9 @@ function card(it, s) {
   const t = s.q && it.t ? String(+it.t.toFixed(1)) : '';
   const res = resClass(it.kind, it.specs), tech = techLine(it);
   return el('li', { 'data-flip-id': 'f' + it.id },
-    el('a', { class: 'plate', href: href({ file: String(it.id), t, view: '' }), 'data-id': it.id, 'aria-current': s.file === String(it.id) ? 'true' : null },
+    el('a', { class: 'plate', href: href({ file: String(it.id), t, take: '', to: '', view: '' }), 'data-id': it.id, 'aria-current': s.file === String(it.id) ? 'true' : null },
       el('span', { class: 'frame' }, it.thumb
-        ? el('img', { src: '/data/' + it.thumb, alt: '', loading: 'lazy', decoding: 'async' })
+        ? el('img', { src: dataSrc(it.thumb), alt: '', loading: 'lazy', decoding: 'async' })
         : el('span', { class: 'kind' }, FILE_KIND[it.kind] || it.kind),
         res ? el('span', { class: 'badge res' }, res) : null,
         el('span', { class: 'badge dur' }, it.kind === 'image' ? 'Photo' : clock(it.duration))),
@@ -231,6 +266,55 @@ function card(it, s) {
       tech ? el('span', { class: 'tech' }, tech) : null,
       tileLabels(it, s),
       hit));
+}
+
+// Files or takes: a take is one pickable stretch of a file (A-roll: someone talking; B-roll: the rest).
+function renderTakebar(s) {
+  const show = (v, text) => el('a', { class: 'chip', href: href({ show: v, only: '', file: '', t: '' }),
+    'aria-current': (s.show || '') === v ? 'page' : null }, text);
+  const bars = el('p', { class: 'bars' });
+  $('#takebar').replaceChildren(show('', 'Files'), show('takes', 'Takes'), ...(s.show !== 'takes' ? [] :
+    [el('span', { class: 'gap', 'aria-hidden': 'true' }), ...ONLY.map(([v, text]) => el('a', { class: 'chip',
+      href: href({ only: v, file: '', t: '' }), 'aria-current': s.only === v ? 'true' : null }, text)),
+     el('span', { class: 'gap', 'aria-hidden': 'true' }),
+     el('a', { class: 'chip', href: href({ sort: s.sort ? '' : 'best' }), 'aria-pressed': String(!!s.sort) }, 'Best first'),
+     s.like && el('a', { class: 'chip', href: href({ like: '' }), 'aria-pressed': 'true', title: 'Show every take again' },
+       'Like the take you picked ', icon('x')),
+     bars]));
+  if (s.show === 'takes') api('/api/bars').then(b => bars.replaceChildren(
+    `Ready: talking takes with eyes on the lens ${pct(b.bars.eyes)} of the time, faces sharp ${pct(b.bars.focus)}, words clear ${pct(b.bars.clear)} or better. `,
+    b.marks ? `Set by your ${plural(b.marks, 'mark')}.` : 'Mark takes Good or Bad and these move to match you.')).catch(() => {});
+}
+
+function checkText(it) {
+  return CHECKS.filter(([k, , kinds]) => kinds.includes(it.kind) && it[k] != null).map(([k, name]) => `${name} ${pct(it[k])}`).join(' · ');
+}
+
+// A take is named for what it holds: the reviewed title, else her first sentence, else what the picture shows.
+function takeTitle(it) {
+  if (it.about) return it.about;
+  const said = (it.said || '').trim();
+  if (said) { const first = (said.match(/^.*?[.!?](?=\s|$)/) || [said])[0]; return `“${first.length > 90 ? first.slice(0, 90) + '…' : first}”`; }
+  return it.labels.slice(0, 2).join(' · ') || 'No talking';
+}
+
+function takeCard(it, s) {
+  const row = (hue, name, ...kids) => el('div', { class: 'row', 'data-c': hue }, el('dt', {}, name), el('dd', {}, kids));
+  return el('li', { 'data-flip-id': 't' + it.id },
+    el('a', { class: 'plate', href: href({ file: String(it.file_id), t: String(it.start), take: String(it.id), to: String(it.stop), view: '' }), 'data-id': it.file_id,
+      'data-start': it.start, 'data-stop': it.stop, 'aria-current': s.file === String(it.file_id) && +s.t >= it.start && +s.t <= it.stop ? 'true' : null },
+      el('span', { class: 'frame' }, it.thumb
+        ? el('img', { src: dataSrc(it.thumb), alt: '', loading: 'lazy', decoding: 'async' })
+        : el('span', { class: 'kind' }, 'Audio'),
+        el('span', { class: 'badge res' }, it.kind === 'A' ? 'A-roll' : 'B-roll'),
+        el('span', { class: 'badge dur' }, `${clock(it.start)}–${clock(it.stop)}`)),
+      el('span', { class: 'cap' }, el('span', { class: 'name' }, takeTitle(it)), it.best ? ' · best' : null),
+      el('span', { class: 'tech' }, `from ${stem(it.name)} at ${clock(it.start)}`),
+      el('dl', { class: 'rows' },
+        row('details', 'Use', el('span', { class: 'tag verdict', 'data-v': it.verdict }, VERDICT[it.verdict] + (it.reason ? `: ${it.reason}` : ''))),
+        checkText(it) ? row('details', 'Checks', checkText(it)) : null,
+        it.notes && !(it.reason || '').includes(it.notes) ? row('shot', 'Notes', el('span', { class: 'quote' }, it.notes)) : null,
+        it.said ? row('offer', 'Said', el('span', { class: 'quote' }, `“${it.said.length > 140 ? it.said.slice(0, 140) + '…' : it.said}”`)) : null)));
 }
 
 // What a tile says without opening it, like a small label: one named, colour-coded row per category.
@@ -285,7 +369,8 @@ function specRows(f) {
 
 function markOpen(s) {
   for (const a of document.querySelectorAll('.plate[data-id]')) {
-    if (a.dataset.id === s.file) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
+    const here = a.dataset.start === undefined || (+s.t >= +a.dataset.start && +s.t <= +a.dataset.stop);  // a take: only the one playing
+    if (a.dataset.id === s.file && here) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
   }
 }
 
@@ -297,7 +382,7 @@ function spec(term, ...value) {
   return el('div', {}, el('dt', {}, term), el('dd', {}, value), el('span'));
 }
 
-function noFile() { openId = null; openFile = null; $('#panel').replaceChildren(); }
+function noFile() { openId = null; openKey = null; openFile = null; $('#panel').replaceChildren(); }
 
 // The panel is there only while a clip is open; the tiles glide to their new columns instead of jumping.
 function setPanelOpen(open) {
@@ -308,12 +393,14 @@ function setPanelOpen(open) {
 }
 
 async function showFile(id, s, focus) {
-  if (openId === id && openFile) {
-    if (s.t) seek(+s.t, false);
+  const key = `${id}/${s.take || ''}`;
+  if (openId === id && openFile && openKey === key) {
+    if (s.t && !s.take) seek(+s.t, false);
     markOpen(s);
     return;
   }
   openId = id;
+  openKey = key;
   let f;
   try { f = await api('/api/file/' + enc(id)); } catch (e) {
     if (openId !== id) return;
@@ -328,26 +415,62 @@ async function showFile(id, s, focus) {
   openFile = f;
   const at = +s.t || 0;
   const near = f.frames.reduce((a, b) => (!a || Math.abs(b.t - at) < Math.abs(a.t - at) ? b : a), null);
-  const poster = near ? '/data/' + near.image : null;
+  const poster = near ? dataSrc(near.image) : null;
   const player = f.kind === 'image'
-    ? el('img', { src: poster || '/media/' + f.id, alt: stem(f.name) })
-    : el(f.kind === 'video' ? 'video' : 'audio', { src: '/media/' + f.id, controls: true, preload: 'metadata', playsinline: true, poster });
-  if (s.t && f.kind !== 'image') player.addEventListener('loadedmetadata', () => { player.currentTime = +s.t; }, { once: true });
+    ? el('img', { src: poster || mediaSrc(f.id), alt: stem(f.name) })
+    : el(f.kind === 'video' ? 'video' : 'audio', { src: mediaSrc(f.id), controls: true, preload: 'metadata', playsinline: true, poster });
+  const take = s.take && f.kind === 'video' ? { from: +s.t || 0, to: +s.to || f.meta.duration || 0 } : null;
+  if (take) {  // a take plays its own cut, so it stops where the take does
+    Object.assign(player.dataset, { from: take.from, to: take.to });
+    player.src = takeSrc(s.take);
+    player.addEventListener('error', () => {  // not cut yet: the file, from the take's start to its end
+      delete player.dataset.from;
+      player.src = mediaSrc(f.id);
+      seek(take.from, false);
+      player.stopper = () => { if (player.currentTime >= take.to) { player.pause(); player.removeEventListener('timeupdate', player.stopper); } };
+      player.addEventListener('timeupdate', player.stopper);
+    }, { once: true });
+  } else if (s.t && f.kind !== 'image') player.addEventListener('loadedmetadata', () => { player.currentTime = +s.t; }, { once: true });
   const inner = el('div', { class: 'inner' },
     el('div', { class: 'panel-top' }, closeButton()),
     el('div', { class: 'player' }, player),
     el('h2', { class: 'title', id: 'file-title', tabindex: '-1' }, stem(f.name)),
-    el('p', { class: 'meta' }, [FILE_KIND[f.kind], f.kind !== 'image' && f.meta.duration && clock(f.meta.duration),
+    el('p', { class: 'meta' }, [take && `Take ${clock(take.from)}–${clock(take.to)}`, FILE_KIND[f.kind], f.kind !== 'image' && f.meta.duration && clock(f.meta.duration),
       resClass(f.kind, f.specs), f.specs?.rate].filter(Boolean).join(' · ')),  // the file's own size, not the preview's
+    take && el('div', { id: 'take-check' }),
     el('div', { id: 'file-label' }),
     el('p', { class: 'status', id: 'file-status', role: 'status' }));
   const panel = $('#panel');
   panel.replaceChildren(el('div', { class: 'band', 'aria-hidden': 'true' }), inner);
   panel.scrollTop = 0;
   renderFileLabel(f, s);
+  if (take) api('/api/takes/' + enc(s.take)).then(t => renderTakeCheck(t, s)).catch(() => {});
   markOpen(s);
   enter(inner);
   if (focus) $('#file-title').focus({ preventScroll: true });
+}
+
+// The take's checks, its verdict, and your own call on it (which wins, and teaches the bars).
+function renderTakeCheck(t, s) {
+  const box = $('#take-check');
+  if (!box || readState().take !== String(t.id)) return;
+  const mark = async (m, why) => {
+    try {
+      renderTakeCheck(await api(`/api/takes/${t.id}/mark`, { method: 'POST', body: { mark: m, why } }), s);
+      lastKey = null; runSearch(readState());
+    } catch (e) { $('#file-status').textContent = `Couldn’t save your mark: ${e.message}`; }
+  };
+  const pressed = (m, why) => String(t.mark === m && (why == null || t.why === why));
+  box.replaceChildren(block('This take', null,
+    el('p', { class: 'verdict-line' }, el('span', { class: 'tag verdict', 'data-v': t.verdict }, VERDICT[t.verdict]), t.reason ? ` ${t.reason}` : ''),
+    el('dl', { class: 'specs' }, CHECKS.filter(([k, , kinds]) => kinds.includes(t.kind)).map(([k, name]) =>
+      el('div', {}, el('dt', {}, name), el('dd', {}, t[k] == null ? 'not checked' : `${pct(t[k])} of the take`, el('small', {}, ` · bar ${pct(t.bars[k])}`))))),
+    el('div', { class: 'marks', role: 'group', 'aria-label': 'Your call on this take' },
+      el('button', { type: 'button', class: 'chip', 'aria-pressed': pressed(1), onclick: () => mark(t.mark === 1 ? null : 1) }, 'Good'),
+      ...WHY.map(([why, text]) => el('button', { type: 'button', class: 'chip', 'aria-pressed': pressed(0, why),
+        onclick: () => mark(t.mark === 0 && t.why === why ? null : 0, why) }, `Bad: ${text}`))),
+    el('a', { class: 'more-like', href: href({ show: 'takes', like: String(t.id), only: '', q: '', label: '', person: '', file: '', t: '', take: '', to: '' }) },
+      'More like this')));
 }
 
 function closeButton() {
@@ -355,7 +478,7 @@ function closeButton() {
 }
 function closeFile() {
   const id = readState().file;
-  go({ file: '', t: '' });
+  go({ file: '', t: '', take: '', to: '' });
   requestAnimationFrame(() => $(`.plate[data-id="${CSS.escape(id)}"]`)?.focus());
 }
 
@@ -412,6 +535,11 @@ function seekButton(t, text, en) {
 function seek(t, play) {
   const v = $('#panel video, #panel audio');
   if (!v) return;
+  if (v.stopper) { v.removeEventListener('timeupdate', v.stopper); v.stopper = null; }  // a jump: no stop at the take's end
+  if (v.dataset.from !== undefined) {  // the take's own cut is playing: its time starts at the take's start
+    if (t >= +v.dataset.from && t <= +v.dataset.to) t -= +v.dataset.from;
+    else { delete v.dataset.from; v.src = mediaSrc(openId); }  // outside the take: the whole file
+  }
   const jump = () => { v.currentTime = t; if (play) v.play().catch(() => {}); };
   if (v.readyState >= 1) jump(); else v.addEventListener('loadedmetadata', jump, { once: true });
 }
@@ -445,7 +573,7 @@ async function addTag(f, tag, undo = false) {
 
 function personRow(f, p) {
   const row = el('div', { class: 'person' },
-    el('img', { src: '/data/' + p.crop, alt: '' }),
+    el('img', { src: dataSrc(p.crop), alt: '' }),
     el('span', { class: 'who' }, p.name || 'Unnamed person'),
     el('button', { type: 'button', class: 'link', onclick: () => namePerson(row, f, p) }, p.name ? 'Rename' : 'Name'),
     el('a', { class: 'link', href: href({ person: String(p.id), t: '' }) }, 'All their clips'));
@@ -656,6 +784,185 @@ $('#teach').addEventListener('submit', async e => {
   }
 });
 
+// ---------- clients: each has its own library, footage folder and brand kit ----------
+async function switchClient(p) {
+  shownP = p;
+  try { localStorage.setItem('glimpse-client', p); } catch { /* private mode: no memory of the last client */ }
+  clearTimeout(pollTimer);
+  labels = []; people = []; results = []; byId = new Map(); lib = null; lastKey = null; noFile();
+  try { await Promise.all([loadLabels(), api('/api/people').then(x => { people = x; })]); } catch { /* the search reports outages */ }
+  fillDatalist();
+}
+function renderClients() {
+  const sel = $('#client'), s = readState();
+  sel.replaceChildren(...clients.map(c => el('option', { value: c.slug }, c.name)), el('option', { value: '+new' }, 'New client…'));
+  sel.value = s.view === 'new' || !shownP ? '+new' : shownP;
+}
+async function refreshClients() {
+  try { clients = await api('/api/projects'); } catch { /* keep the list we have */ }
+  renderClients();
+}
+$('#client').addEventListener('change', e => {
+  const v = e.target.value, view = readState().view;
+  if (v === '+new') go({ view: 'new', file: '', t: '' }, { focus: true });
+  else go({ p: v, view: view === 'new' ? '' : view, q: '', label: '', person: '', file: '', t: '' });
+});
+
+$('#new-client').addEventListener('submit', async e => {
+  e.preventDefault();
+  const form = e.currentTarget, st = $('#new-status'), button = form.querySelector('button'), f = form.elements;
+  const body = { name: f.namedItem('name').value.trim(), niche: f.namedItem('niche').value.trim() };
+  button.disabled = true; st.classList.remove('bad'); st.textContent = '';
+  try {
+    const c = await api('/api/projects', { method: 'POST', body });
+    clients = [...clients, c].sort((a, b) => a.name.localeCompare(b.name));
+    form.reset();
+    go({ p: c.slug, view: 'upload', q: '', label: '', person: '', file: '', t: '' });
+  } catch (err) {
+    st.textContent = `Couldn't add that client: ${err.message}`; st.classList.add('bad');
+  } finally { button.disabled = false; }
+});
+
+// ---------- upload: footage and the brand kit go to the client's folders, then footage is indexed ----------
+function renderUpload() {
+  const c = current();
+  $('#upload-lede').replaceChildren('For ', el('strong', {}, c.name), '. Files are copied at full quality to ',
+    el('code', {}, home(c.raw)), ' and ', el('code', {}, home(c.brand)), ' on this Mac. Nothing leaves it.');
+  renderKit(c);
+  paintJob(c.job);
+  if (c.job && ['queued', 'indexing'].includes(c.job.state)) poll();
+}
+
+function renderKit(c) {
+  const files = c.brand_files.map(f => el('li', {}, el('a', { href: `/brand/${enc(c.slug)}/${f.name.split('/').map(enc).join('/')}`, target: '_blank', rel: 'noopener' }, f.name)));
+  const hexes = [...new Set((c.profile || '').match(/#[0-9a-f]{6}\b/gi) || [])].slice(0, 12);
+  $('#kit').replaceChildren(
+    el('div', {}, el('h3', {}, 'In the kit'), files.length ? el('ul', {}, files) : el('p', {}, 'Nothing yet. Start with the brand guide PDF.')),
+    el('div', {}, el('h3', {}, 'Brand profile'), c.profile
+      ? [hexes.length ? el('div', { class: 'swatches' }, hexes.map(h => el('span', { class: 'swatch' }, el('i', { style: `background:${h}` }), h.toUpperCase()))) : null,
+         el('p', {}, 'BRAND.md, written by the director from the kit. Every reel takes its colours, type, logo use and voice from it.')]
+      : el('p', {}, 'Not written yet. Before the first edit the director reads the kit and writes BRAND.md beside it: the colours, fonts, logo rules and voice every reel follows.')));
+}
+
+function paintJob(job) {
+  const st = $('#index-status'), c = current(), n = plural(c.files, 'file');
+  st.classList.toggle('bad', job?.state === 'failed');
+  const step = (job?.log || []).filter(l => /^\[\d+\/\d+\]/.test(l)).at(-1);
+  st.textContent = !job ? (c.files ? `${n} in the library.` : 'Nothing indexed yet. Drop the shoot here.')
+    : job.state === 'queued' ? 'Waiting to index…'
+    : job.state === 'indexing' ? `Indexing ${step || '…'}`
+    : job.state === 'done' ? `Indexed. ${n} in the library.`
+    : job.log.at(-1) || 'Indexing stopped.';
+}
+
+async function poll() {
+  clearTimeout(pollTimer);
+  const slug = shownP;
+  try {
+    const job = await api(`/api/projects/${enc(slug)}/status`);
+    if (slug !== shownP) return;
+    if (['queued', 'indexing'].includes(job.state)) pollTimer = setTimeout(poll, 1500);
+    else {  // finished: new files, labels and people
+      await refreshClients();
+      try { people = await api('/api/people'); } catch { /* next change */ }
+      await labelsChanged();
+    }
+    const c = current();
+    if (c) c.job = job;
+    if (readState().view === 'upload' && c) paintJob(job);
+  } catch { pollTimer = setTimeout(poll, 4000); }
+}
+
+async function startIndex(slug) {
+  try {
+    const job = await api(`/api/projects/${enc(slug)}/index`, { method: 'POST' });
+    const c = clients.find(x => x.slug === slug);
+    if (c) c.job = job;
+    if (slug === shownP) { paintJob(job); poll(); }
+  } catch (err) { if (slug === shownP) { $('#index-status').textContent = `Couldn't start indexing: ${err.message}`; $('#index-status').classList.add('bad'); } }
+}
+$('#reindex').addEventListener('click', () => startIndex(shownP));
+
+const uploads = [];  // one file at a time, so each lands whole before the next starts
+let uploading = false;
+function queueFiles(kind, items) {
+  const list = $(`#drop-${kind} .queue`);
+  for (const it of items) {
+    if (it.rel.split('/').some(part => part.startsWith('.'))) continue;  // .DS_Store and other hidden files
+    Object.assign(it, { kind, slug: shownP, state: el('span', { class: 'qstate' }, 'Waiting') });
+    it.li = el('li', {}, el('span', { class: 'qname' }, it.rel), it.state);
+    list.append(it.li);
+    uploads.push(it);
+  }
+  pump();
+}
+function setState(it, text, bad = false) { it.state.textContent = text; it.li.classList.toggle('bad', bad); }
+
+async function pump() {
+  if (uploading) return;
+  uploading = true;
+  const footageFor = new Set();
+  let kit = false;
+  while (uploads.length) {
+    const it = uploads.shift();
+    try {
+      const r = await put(it);
+      setState(it, r.already ? 'Already here' : 'Saved');
+      if (it.kind === 'raw') footageFor.add(it.slug); else kit = true;
+    } catch (err) { setState(it, err.message, true); }
+  }
+  uploading = false;
+  if (kit) { await refreshClients(); if (readState().view === 'upload') renderKit(current()); }
+  for (const slug of footageFor) startIndex(slug);
+}
+
+function put(it) {
+  return new Promise((resolve, reject) => {
+    const x = new XMLHttpRequest();
+    x.open('PUT', `/api/projects/${enc(it.slug)}/upload/${it.kind}/${it.rel.split('/').map(enc).join('/')}`);
+    x.upload.onprogress = e => { if (e.lengthComputable) setState(it, `${Math.floor(e.loaded / e.total * 100)}%`); };
+    x.onload = () => {
+      let j = {};
+      try { j = JSON.parse(x.responseText); } catch { /* not JSON */ }
+      if (x.status < 300) resolve(j);
+      else reject(new Error(typeof j.detail === 'string' ? j.detail : `Not saved (${x.status})`));
+    };
+    x.onerror = () => reject(new Error('Not saved: is Glimpse still running?'));
+    x.send(it.file);
+  });
+}
+
+async function droppedFiles(dt) {
+  const entries = [...dt.items].map(i => i.webkitGetAsEntry?.()).filter(Boolean);  // read before any await
+  if (!entries.length) return [...dt.files].map(file => ({ file, rel: file.name }));
+  const out = [];
+  async function walk(entry) {
+    if (entry.isFile) out.push({ file: await new Promise((ok, no) => entry.file(ok, no)), rel: entry.fullPath.replace(/^\/+/, '') });
+    else if (entry.isDirectory) {
+      const reader = entry.createReader();
+      for (let batch; (batch = await new Promise((ok, no) => reader.readEntries(ok, no))).length;) for (const e of batch) await walk(e);
+    }
+  }
+  for (const e of entries) await walk(e);
+  return out;
+}
+
+for (const zone of document.querySelectorAll('.drop')) {
+  const kind = zone.dataset.kind;
+  zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('over'); });
+  zone.addEventListener('dragleave', e => { if (!zone.contains(e.relatedTarget)) zone.classList.remove('over'); });
+  zone.addEventListener('drop', async e => {
+    e.preventDefault(); zone.classList.remove('over');
+    queueFiles(kind, await droppedFiles(e.dataTransfer));
+  });
+  for (const input of zone.querySelectorAll('input[type=file]')) input.addEventListener('change', () => {
+    queueFiles(kind, [...input.files].map(file => ({ file, rel: file.webkitRelativePath || file.name })));
+    input.value = '';
+  });
+}
+// a file dropped outside a drop zone would make the browser open it and leave Glimpse
+for (const type of ['dragover', 'drop']) document.addEventListener(type, e => { if (e.dataTransfer?.types.includes('Files') && !e.target.closest?.('.drop')) e.preventDefault(); });
+
 // ---------- shared ----------
 async function loadLabels() { labels = await api('/api/tags'); }
 function fillDatalist() { $('#label-list').replaceChildren(...labels.map(l => el('option', { value: l.tag }))); }
@@ -702,8 +1009,7 @@ window.addEventListener('popstate', () => route());
 
 (async function init() {
   if (window.gsap && window.Flip) gsap.registerPlugin(Flip);
-  try { await Promise.all([loadLabels(), api('/api/people').then(p => { people = p; })]); } catch { /* the search reports outages */ }
-  fillDatalist();
+  try { clients = await api('/api/projects'); } catch { /* the search reports outages */ }
   await route();
   booted = true;
 })();

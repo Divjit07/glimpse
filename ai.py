@@ -12,6 +12,10 @@ MODELS = Path(__file__).parent / "models"
 CLIP_ARCH, CLIP_WEIGHTS = "MobileCLIP2-S2", "dfndr2b"
 CLIP_ID = f"{CLIP_ARCH}/{CLIP_WEIGHTS}"  # stored with the vectors; a change triggers re-embedding
 WHISPER = "deepdml/faster-whisper-large-v3-turbo-ct2"  # already in the Hugging Face cache here
+PARAKEET = "mlx-community/parakeet-tdt-0.6b-v3"  # NVIDIA Parakeet v3 on Apple chips (2.5 GB, downloaded once)
+PARAKEET_LANGS = {"en", "bg", "hr", "cs", "da", "nl", "et", "fi", "fr", "de", "el", "hu", "it", "lv", "lt", "mt", "pl",
+                  "pt", "ro", "sk", "sl", "es", "sv", "ru", "uk"}
+SPEECH_ID = f"{PARAKEET}, cleaned voice (noise cut at most 20 dB)"  # changing it makes the next index run transcribe every file again
 SAME_PERSON = 0.40  # SFace cosine similarity; OpenCV suggests 0.363 for pairs, centroids sit higher
 ZOO = "https://github.com/opencv/opencv_zoo/raw/main/models"
 FACE_MODELS = {  # OpenCV Zoo face models (37 MB together), fetched once into models/ on first use
@@ -83,12 +87,27 @@ def _whisper():
         return WhisperModel(path, device="cpu", compute_type="int8")
 
 
-def transcribe(audio):
-    """`audio`: 16 kHz mono float32 samples (media.load_audio)."""
-    if not len(audio):
+@lru_cache(None)
+def _parakeet():
+    from parakeet_mlx import from_pretrained
+    return from_pretrained(PARAKEET)
+
+
+def transcribe(path):
+    """Lines (start, stop, text, conf) and the language of the speech in an audio file (media.clean_voice). conf: how
+    sure the model is of the line's words, 0-1.
+    NVIDIA Parakeet writes English and 24 other European languages; Whisper tells the language and writes the rest."""
+    import media
+    audio = media.load_audio(path)
+    if len(audio) < 8000:  # under half a second: nothing to hear
         return [], None
-    segments, info = _whisper().transcribe(audio, vad_filter=True)
-    return [(s.start, s.end, s.text.strip()) for s in segments if s.text.strip()], info.language
+    lang = _whisper().detect_language(audio, vad_filter=True, language_detection_segments=3)[0]
+    if lang in PARAKEET_LANGS:
+        result = _parakeet().transcribe(path, chunk_duration=120)  # 2-minute chunks keep a long take in memory
+        return [(s.start, s.end, s.text.strip(), round(float(np.mean([t.confidence for t in s.tokens])), 3) if s.tokens else None)
+                for s in result.sentences if s.text.strip()], lang
+    segments, _ = _whisper().transcribe(audio, vad_filter=True, language=lang)
+    return [(s.start, s.end, s.text.strip(), round(float(np.exp(s.avg_logprob)), 3)) for s in segments if s.text.strip()], lang
 
 
 @lru_cache(None)

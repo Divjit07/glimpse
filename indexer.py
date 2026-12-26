@@ -10,9 +10,11 @@ import time
 from pathlib import Path
 
 import ai
+import checks
 import media
 import store
 import tagger
+import takes
 
 
 def file_dir(data, fid):
@@ -34,6 +36,7 @@ def scan(folder, data=store.DATA, log=print):
         raise SystemExit(f"Not a folder: {root}")
     db = store.connect(data)
     refresh_vectors(db, data, log)
+    refresh_speech(db, data, log)
     paths = sorted(media_paths(root))
     seen = {str(p) for p in paths}
     prefix = str(root) + os.sep
@@ -65,6 +68,11 @@ def scan(folder, data=store.DATA, log=print):
     assign_people(db)
     db.commit()
     tagger.tag_all(db, data)
+    takes.build_missing(db, data)
+    checks.look_missing(db, data, log)  # eyes on the lens, faces sharp, words clear: each take's verdict
+    checks.speech_missing(db, data, log)
+    checks.score_takes(db, data)
+    takes.cut_good(db, data, say=log)  # takes you can use as their own full-quality clips
     total = db.execute("SELECT COUNT(*) FROM files").fetchone()[0]
     log(f"Indexed {done} new or changed files. {total} files in the library.")
     db.close()
@@ -82,6 +90,36 @@ def refresh_vectors(db, data, log=print):
         db.executemany("UPDATE frames SET emb=? WHERE id=?",
                        [(store.to_blob(e), f["id"]) for e, f in zip(embs, frames)])
     db.execute("INSERT OR REPLACE INTO settings VALUES ('clip', ?)", (ai.CLIP_ID,))
+    db.commit()
+
+
+def transcribe(db, data, fid, path):
+    """Clean the speech (kept as voice.flac, for the edit) and write its transcript; returns the language."""
+    voice = media.clean_voice(path, file_dir(data, fid) / "voice.flac")
+    lines, lang = ai.transcribe(voice)
+    db.execute("DELETE FROM segments WHERE file_id=?", (fid,))
+    db.executemany("INSERT INTO segments(file_id, start, stop, text, conf) VALUES (?,?,?,?,?)",
+                   [(fid, *line) for line in lines])
+    return lang
+
+
+def refresh_speech(db, data, log=print):
+    """Transcribe every file again when the speech model changed, and re-cut its automatic takes."""
+    row = db.execute("SELECT value FROM settings WHERE key='speech'").fetchone()
+    if row and row[0] == ai.SPEECH_ID:
+        return
+    files = db.execute("SELECT id, path, meta FROM files WHERE kind IN ('video', 'audio')").fetchall()
+    for n, f in enumerate(files, 1):
+        meta = json.loads(f["meta"] or "{}")
+        if not meta.get("audio_codec") or not Path(f["path"]).exists():
+            continue
+        log(f"[{n}/{len(files)}] transcribing {Path(f['path']).name} again ({ai.SPEECH_ID})")
+        file_dir(data, f["id"]).mkdir(parents=True, exist_ok=True)
+        meta["language"] = transcribe(db, data, f["id"], f["path"])
+        db.execute("UPDATE files SET meta=? WHERE id=?", (json.dumps(meta), f["id"]))
+        takes.build(db, data, f["id"])  # reviewed takes stay; reload their shot log to re-cut around them
+        db.commit()
+    db.execute("INSERT OR REPLACE INTO settings VALUES ('speech', ?)", (ai.SPEECH_ID,))
     db.commit()
 
 
@@ -135,9 +173,7 @@ def index_file(db, data, path, st):
                        [(fid, t, rel(data, f), store.to_blob(e)) for (t, f), e in zip(frames, embs)])
 
         if kind in ("video", "audio") and meta.get("audio_codec"):
-            segments, meta["language"] = ai.transcribe(media.load_audio(path))
-            db.executemany("INSERT INTO segments(file_id, start, stop, text) VALUES (?,?,?,?)",
-                           [(fid, a, b, text) for a, b, text in segments])
+            meta["language"] = transcribe(db, data, fid, path)
 
         for i, (t, f) in enumerate(frames):
             for crop, emb in ai.find_faces(f, d / f"face{i}_"):

@@ -1,7 +1,8 @@
 """Auto tags for reusing footage in new content: month filmed, format, talking, people, shot, what it shows, offers.
 
-SHOTS and SUBJECTS are the starting AI labels. After the first run they live in the library, where the
-app renames, merges, deletes and adds them. Labels added or removed by hand are kept on re-indexing.
+SHOTS and SUBJECTS (plus the client's niche pack, if NICHES has one) are the starting AI labels. After the first
+run they live in the library, where the app renames, merges, deletes and adds them, and the director teaches
+labels for the client's own niche. Labels added or removed by hand are kept on re-indexing.
 """
 import calendar
 import json
@@ -22,18 +23,35 @@ SHOTS = {
     "medium shot": "a photo of a person from the waist up",
     "wide shot": "a wide photo of a whole room",
 }
-SUBJECTS = {
-    "facial": "a woman lying down receiving a facial treatment",
-    "massage": "gloved hands massaging a client",
-    "LED therapy": "a face lit by red LED light therapy",
-    "beauty device": "a beauty machine or aesthetic device",
-    "skincare products": "skincare product bottles",
-    "treatment room": "an empty spa treatment room with a treatment bed",
-    "lounge": "a waiting lounge with a sofa",
-    "entrance": "a hallway, corridor or front door",
-    "team": "a person in a dark work uniform",
+SUBJECTS = {  # any business: what a reel needs to cover
+    "talking to camera": "a person talking to the camera",
+    "hands at work": "close-up of hands doing a job",
+    "product": "a product on a table, counter or shelf",
+    "interior": "the inside of a shop, studio, office or room",
+    "exterior": "the outside of a building or a storefront",
+    "team": "staff at work in uniforms",
+    "screen": "a phone or computer screen",
+    "sign or text": "a sign, poster or printed text",
+    "food or drink": "a plate of food or a drink",
     "selfie": "a mirror selfie with a phone",
 }
+# Starting labels for a niche, in place of SUBJECTS: overlapping prompts ("hands at work" and "massage") would
+# split each frame's vote and weaken both. Any other niche starts from SUBJECTS and the director teaches the rest.
+NICHES = {
+    "spa": {
+        "facial": "a woman lying down receiving a facial treatment",
+        "massage": "gloved hands massaging a client",
+        "LED therapy": "a face lit by red LED light therapy",
+        "beauty device": "a beauty machine or aesthetic device",
+        "skincare products": "skincare product bottles",
+        "treatment room": "an empty spa treatment room with a treatment bed",
+        "lounge": "a waiting lounge with a sofa",
+        "entrance": "a hallway, corridor or front door",
+        "team": "a person in a dark work uniform",
+        "selfie": "a mirror selfie with a phone",
+    },
+}
+NICHES["beauty"] = NICHES["salon"] = NICHES["spa"]
 SINK = "a photo of something else"  # soaks up frames that fit none of the subjects
 OFFER = re.compile(r"\d+ ?% ?off|\b(offers?|discounts?|deals?|promo\w*|sale|special price|vouchers?|"
                    r"gift cards?|book now|limited time)\b", re.I)
@@ -90,12 +108,18 @@ def file_tags(db, data, f):
 
     embs = np.stack([store.from_blob(r["emb"]) for r in frames if r["emb"]]) if frames else None
     if embs is not None:
-        ai_labels = vocab(db)
-        for kind, sink in (("shot", ()), ("about", ((None, SINK),))):
-            pairs = tuple((r["name"], r["prompt"]) for r in ai_labels if r["kind"] == kind) + sink
-            if pairs:
-                tags += [(kind, t, share) for t, share in _pick(embs, pairs)]
+        tags += label_picks(db, embs)
     return [(k, t, s) for k, t, s in tags if t]
+
+
+def label_picks(db, embs):
+    """(kind, name, share) for the AI labels these frames show: a whole file's, or one take's."""
+    ai_labels, out = vocab(db), []
+    for kind, sink in (("shot", ()), ("about", ((None, SINK),))):
+        pairs = tuple((r["name"], r["prompt"]) for r in ai_labels if r["kind"] == kind) + sink
+        if pairs:
+            out += [(kind, t, share) for t, share in _pick(embs, pairs)]
+    return out
 
 
 def filmed_on(meta):
@@ -125,10 +149,12 @@ def offer_line(db, fid):
 
 
 def vocab(db):
-    """The AI labels as (name, kind, prompt) rows; starts as SHOTS and SUBJECTS."""
+    """The AI labels as (name, kind, prompt) rows; starts as SHOTS, SUBJECTS and the client's niche pack."""
     if not db.execute("SELECT 1 FROM settings WHERE key='labels'").fetchone():
+        niche = db.execute("SELECT value FROM settings WHERE key='niche'").fetchone()
+        about = NICHES.get(niche[0] if niche else "", SUBJECTS)
         db.executemany("INSERT INTO labels(name, kind, prompt) VALUES (?,?,?)",
-                       [(n, k, p) for k, d in (("shot", SHOTS), ("about", SUBJECTS)) for n, p in d.items()])
+                       [(n, k, p) for k, d in (("shot", SHOTS), ("about", about)) for n, p in d.items()])
         db.execute("INSERT INTO settings(key, value) VALUES ('labels', 'seeded')")
     return db.execute("SELECT name, kind, prompt FROM labels ORDER BY id").fetchall()
 

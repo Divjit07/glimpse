@@ -9,18 +9,18 @@ Feature numbers are permanent identifiers. They do not indicate sequence or read
 | ID | Capability | State | What must work |
 | --- | --- | --- | --- |
 | 01 | Multimodal search | Baseline | Find a file by visual description, spoken words, translated text, filename or tag. Return relevant moments and match reasons. Sound and OCR are separate extensions. |
-| 02 | Search by reference image | Prototype | Accept a still or library frame, rank visually similar clips and jump to the best matching frame. A local trial used indexed frames only. |
+| 02 | Search by reference image | Partial | More like this finds takes that look like a chosen take. Still to do: accept a still or library frame, rank visually similar clips and jump to the best matching frame. A local trial used indexed frames only. |
 | 03 | Script-to-footage matching | Prototype | Return ranked alternatives per script line with source ranges and an explicit gap when nothing fits. |
 | 04 | Automatic B-roll recommendations | Planned | Suggest cutaways aligned with narration, respecting duration, project, orientation and reuse limits. |
 | 05 | Content reuse intelligence | Prototype | Record source identity, in/out points and project for each use. Distinguish local exports, imported edits and confirmed publication. |
 | 06 | Shoot quality inspector | Partial | Report unreadable files, blur, shake, exposure, clipping, missing tracks, freezes and silence at times. Current indexing logs some decode failures. |
-| 07 | Best-take detection | Planned | Group alternate takes of a line. Show technical reasons and let an editor choose a different winner. |
-| 08 | Smart clip boundaries | Planned | Suggest clean entry and exit around actions, scene cuts or sentences with adjustable handles. Even frame sampling is insufficient. |
+| 07 | Best-take detection | Partial | Takes are checked for eyes, focus and words and sorted best first. Still to do: group alternate takes of a line. Show technical reasons and let an editor choose a different winner. |
+| 08 | Smart clip boundaries | Partial | Takes start and stop at shot changes and between sentences. Still to do: suggest clean entry and exit around actions, scene cuts or sentences with adjustable handles. Even frame sampling is insufficient. |
 | 09 | Dynamic collections | Partial | Save compound filters, refresh on import and keep manual exceptions. Existing label filters are the starting point. |
 | 10 | Intelligent storage management | Prototype | Group exact duplicates by size and digest, show near duplicates separately and report recoverable bytes without deleting originals. |
 | 11 | Search disconnected drives | Partial | Retain searchable previews, identify the absent volume and relink without duplicates. Only cached previews and missing-file handling exist today. |
 | 12 | Creative memory | Partial | Preserve human edits through rescans and learn reversible preferences scoped to the project. Current manual labels cover only the first steps. |
-| 13 | Brand intelligence and Brandie | Planned | Import an approved guide or reference images into one project. Explain colour, framing and style matches without leaking across brands. |
+| 13 | Brand intelligence and Brandie | Partial | Each client has its own brand kit and brand profile. Still to do: import an approved guide or reference images into one project. Explain colour, framing and style matches without leaking across brands. |
 | 14 | Missing-shot detection | Prototype | Compare a brief with available coverage. Mark uncertain or absent shots for review and export a reshoot list. |
 | 15 | Content repurposing | Planned | Propose standalone excerpts, hooks and captions with source timecodes and surrounding context. |
 | 16 | Natural-language editing | Planned | Parse a request into duration, format, shot and ordering constraints. Preview an editable plan before rendering. |
@@ -41,7 +41,7 @@ Feature numbers are permanent identifiers. They do not indicate sequence or read
 | 26 | Colour matching | Planned | Compare a select with a reference, show reversible adjustments and preserve the original colour data. |
 | 27 | Environmental sound search | Planned | Retrieve a sound such as rain or applause in the absence of speech, with a playable time range. |
 | 28 | Speaker intelligence | Planned | Separate speakers, assign editable aliases and return speaker-specific transcript spans. Face grouping does not identify a voice. |
-| 29 | Audio restoration assistant | Planned | Diagnose noise, clipping and damaged sections. Preview a separate enhanced track, compare against source and disclose irrecoverable gaps. |
+| 29 | Audio restoration assistant | Partial | Speech is cleaned into a separate voice track, and dropouts or faint sound are flagged. Still to do: diagnose noise, clipping and damaged sections. Preview a separate enhanced track, compare against source and disclose irrecoverable gaps. |
 | 30 | Audio asset library | Planned | Catalogue reusable ambience and effects with time ranges, provenance and usage rights. |
 | 31 | Speech delivery analysis | Planned | Show pace, pauses, repeated phrases and script deviations on a timeline. Support language-specific review. |
 

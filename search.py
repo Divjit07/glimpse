@@ -150,10 +150,10 @@ def _tagged(db, q, hits):
             h["why"].append("tag")
 
 
-def _size(image):
+def _size(image, data=store.DATA):
     """Upright width and height of a stored frame (only the file header is read)."""
     try:
-        with Image.open(store.DATA / image) as im:
+        with Image.open(data / image) as im:
             return im.size
     except (OSError, TypeError):
         return None, None
@@ -190,7 +190,7 @@ def _card(db, fid, h):
         row = db.execute("SELECT image FROM frames WHERE file_id=? ORDER BY abs(t - ?) LIMIT 1",
                          (fid, h["t"])).fetchone()
         image = row["image"] if row else None
-    w, hgt = _size(image)
+    w, hgt = _size(image, store.data_of(db))
     moments = sorted({m["t"]: m for m in h["moments"]}.values(), key=lambda m: m["t"])
     return {"id": fid, "name": Path(f["path"]).name, "path": f["path"], "kind": f["kind"],
             "duration": f["duration"], "width": w, "height": hgt, "moments": moments,

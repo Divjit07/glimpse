@@ -36,6 +36,7 @@ document.documentElement.dataset.side = localStorage.getItem('glimpse-side') || 
     <svg class="i" aria-hidden="true"><use href="#i-sidebar"/></svg>
   </button>
   <a class="mark" href="/" aria-label="Glimpse, all footage">Glimpse</a>
+  <label class="client"><span class="sr">Client</span><select id="client"></select></label>
   <form class="search" id="search" role="search">
     <label class="sr" for="q">Search your footage</label>
     <svg class="i" aria-hidden="true"><use href="#i-search"/></svg>
@@ -45,6 +46,7 @@ document.documentElement.dataset.side = localStorage.getItem('glimpse-side') || 
   </form>
   <nav class="views" aria-label="Views">
     <a href="/" data-view="library">Footage</a>
+    <a href="/?view=upload" data-view="upload">Upload</a>
     <a href="/?view=labels" data-view="labels">Labels</a>
   </nav>
   <button type="button" class="tbtn theme" id="theme" aria-pressed="false" aria-label="Night mode" title="Night mode">
@@ -67,8 +69,9 @@ document.documentElement.dataset.side = localStorage.getItem('glimpse-side') || 
   <main id="results" tabindex="-1">
     <section id="library" aria-labelledby="library-h">
       <h1 class="sr" id="library-h">Footage</h1>
+      <nav class="takebar" id="takebar" aria-label="Files or takes"></nav>
       <p class="notice" id="notice" role="status" hidden></p>
-      <ul class="grid" id="grid" aria-label="Files"></ul>
+      <ul class="grid" id="grid" aria-label="Footage"></ul>
     </section>
     <section id="labels" aria-labelledby="labels-h" hidden>
       <h1 id="labels-h">Labels</h1>
@@ -91,6 +94,48 @@ document.documentElement.dataset.side = localStorage.getItem('glimpse-side') || 
           <th scope="col">Looks for</th><th scope="col"><span class="sr">Actions</span></th></tr></thead>
         <tbody></tbody>
       </table>
+    </section>
+    <section id="upload" aria-labelledby="upload-h" hidden>
+      <h1 id="upload-h">Add footage and the brand kit</h1>
+      <p class="lede" id="upload-lede"></p>
+      <div class="drops">
+        <div class="drop" id="drop-raw" data-kind="raw">
+          <h2>Raw footage</h2>
+          <p>Videos, photos and sound from the shoot, at full quality. Drop files or a whole folder here.
+            Glimpse indexes them by itself: what each shot shows, what was said, and who is in it.</p>
+          <div class="drop-actions">
+            <label class="btn">Choose files<input class="sr" type="file" multiple accept="video/*,image/*,audio/*,.mxf,.mts,.m2ts,.heic"></label>
+            <label class="btn quiet">Choose a folder<input class="sr" type="file" webkitdirectory></label>
+          </div>
+          <ul class="queue" aria-label="Footage uploads"></ul>
+          <div class="index-line"><p class="form-status" id="index-status" role="status"></p>
+            <button type="button" class="link" id="reindex">Index the footage folder again</button></div>
+        </div>
+        <div class="drop" id="drop-brand" data-kind="brand">
+          <h2>Brand kit</h2>
+          <p>The brand guide PDF, plus any logo and font files. The director reads it once and builds every reel
+            from it: colours, type, logo use and tone of voice.</p>
+          <div class="drop-actions">
+            <label class="btn">Choose files<input class="sr" type="file" multiple
+              accept=".pdf,.png,.jpg,.jpeg,.webp,.svg,.ttf,.otf,.woff,.woff2,.txt,.md,.json,.ase"></label>
+          </div>
+          <ul class="queue" aria-label="Brand kit uploads"></ul>
+          <div class="kit" id="kit"></div>
+        </div>
+      </div>
+    </section>
+    <section id="new" aria-labelledby="new-h" hidden>
+      <h1 id="new-h">New client</h1>
+      <p class="lede">Each client gets a library of their own: footage, labels, people and brand kit stay apart from
+        every other client's. The niche sets the labels Glimpse starts with; the director teaches it the rest.</p>
+      <form class="teach" id="new-client">
+        <div class="teach-fields new-fields">
+          <label>Client name <input name="name" required maxlength="60" autocomplete="off" placeholder="Acme Spa"></label>
+          <label>Niche <input name="niche" maxlength="40" autocomplete="off" placeholder="spa, restaurant, gym, real estate"></label>
+          <button class="btn" type="submit">Add client</button>
+        </div>
+        <p class="form-status" id="new-status" role="status"></p>
+      </form>
     </section>
   </main>
   <aside class="panel" id="panel" aria-label="The open clip"></aside>
