@@ -13,12 +13,30 @@ Needs a Mac, ideally Apple silicon (M1 or later). It uses macOS tools for iPhone
 
 ```bash
 brew install uv ffmpeg          # Homebrew: https://brew.sh
-git clone <this repo> glimpse && cd glimpse
+cd ~/Downloads/Glimpse-General   # adjust to the extracted folder
+bash Start-Glimpse.command
 ```
 
 The first `index` downloads about 2 GB of AI models and the Python packages (around 1 GB) once.
-After that it works with no internet. Each Mac keeps its own library in `data/`, which is never
+After that it works with no internet. Each Mac keeps its own library in `data-general/`, which is never
 committed, so your footage stays on your machine.
+
+## Starting fresh
+
+Extract into a new folder. The app uses its own data-general/ folder for previews, indexes,
+face crops, person names and label rules. It does not migrate any former library.
+Choose only folders containing source media you want to include. Avoid selecting the entire
+home folder, project tree or old preview directories. Scanning is recursive. A rescan removes
+entries whose files are missing, so make sure source drives are mounted before scanning.
+Keep a backup of data-general/ with Glimpse stopped to preserve your edits.
+
+Choose Quick scan for previews, orientation, dates and filename filtering. It installs Python
+dependencies on first launch but skips AI weights for new files. For semantic search, people,
+speech and suggested labels, run AI scan on the same folder. Open library skips scanning.
+Leave Terminal open while working. Press Control-C there to stop. If running from Terminal,
+use the printed localhost address. The command below also works without the launcher.
+
+    uv run --frozen glimpse.py index --quick ~/Movies/SomeFolder
 
 ## Use it
 
@@ -32,12 +50,10 @@ uv run glimpse.py serve                       # then open http://127.0.0.1:8765
   give two groups the same name to merge them. Typing a name in search filters by that face.
 - Speech is transcribed in its own language, with English under each line when it isn't English.
   English searches find it too. Each new language downloads its translation model (~300 MB) once.
-- **Labels** on every file, for reusing footage: what it shows (massage, lounge, team…) and the
-  shot (close-up, wide…), each with the share of the clip's frames that show it, plus vertical or
-  horizontal, talking or not, people, the month it was filmed ("Nov 2026"), and "offer" when someone
-  mentions a deal. Every tile shows them as colour-coded rows (Offer, Yours, Shows, Shot, Filmed, Details),
-  with the line where the deal was mentioned, under the clip's real specs: resolution, frame rate, codec.
-  The same specs, plus camera and file size, are in the clip's panel and in `glimpse.py find`.
+- **Labels** show the subject, scene, action and shot where supported. Each percentage shows
+  the share of sampled frames that matched the prompt. It is not a probability of correctness.
+  Orientation, recorded month, face count and detected speech are separate facts.
+  Technical details, camera and file size are in the clip's panel and in `glimpse.py find`.
   Click a label to filter. On a file, × removes a label (with Undo) and **Add** puts your own on it.
 - The **Your library** sidebar on the left lists every label by kind, with how many files have it; click one to
   filter, click it again to clear. Opening a clip shows its label on the right; × or Esc closes it.
@@ -45,9 +61,9 @@ uv run glimpse.py serve                       # then open http://127.0.0.1:8765
 - **Night mode:** the moon button in the top bar. It follows your Mac's setting until you choose, then remembers.
 - The **Labels** page changes them for the whole library: rename one everywhere, give it another
   label's name to merge the two, delete one from every file, or teach a new one by describing what
-  it looks like ("a hand holding a gift card at the front desk"); Glimpse finds the matching shots
+  it looks like ("a hand holding a bright yellow umbrella"); Glimpse finds the matching shots
   itself. Every change survives re-indexing.
-- The page address always says what is on screen (`/?q=red+light&file=8&t=12`), so any view can be
+- The page address always says what is on screen (`/?q=city+lights&file=8&t=12`), so any view can be
   bookmarked, shared with someone on the same Mac, or opened directly. `/` jumps to search, Esc
   closes a file.
 
@@ -57,8 +73,8 @@ Glimpse is built to be driven by Claude (for example a director skill asked to "
 reel"). From the project folder:
 
 ```bash
-uv run glimpse.py find "close-up of a facial treatment" --limit 5   # best files, their moments, labels
-uv run glimpse.py find "book now" --json                              # what someone said, as JSON
+uv run glimpse.py find "close-up of a bird" --limit 5   # best files, their moments, labels
+uv run glimpse.py find "the trail ends here" --json                              # what someone said, as JSON
 uv run glimpse.py find --label "wide shot" --json                    # browse by label, no words needed
 uv run glimpse.py labels                                              # every label and how many files
 ```
@@ -79,7 +95,7 @@ can open `http://127.0.0.1:8765/?q=…` and read the page too.
 | `media.py` | ffmpeg / sips helpers |
 | `search.py` | ranking |
 | `server.py`, `static/` | the app: `index.html`, `app.css`, `app.js`; `vendor/` holds GSAP 3.15 and its Flip plugin (GSAP's free "no charge" licence), `fonts/` holds Archivo (SIL Open Font License) |
-| `data/` | the library index, previews and face crops (delete it to start over) |
+| `data-general/` | the library index, previews and face crops (delete it to start over) |
 | `models/` | the two face models |
 
 Check: `uv run python test_glimpse.py`
@@ -91,3 +107,19 @@ Check: `uv run python test_glimpse.py`
   faces: YuNet and SFace from OpenCV Zoo. All are downloaded from their publishers on first use, under their own licences.
 - Motion: GSAP and its Flip plugin (`static/vendor`), under GSAP's free standard licence: https://gsap.com/standard-license
 - Type: Archivo by Omnibus-Type (`static/fonts`), under the SIL Open Font License 1.1, in `static/fonts/OFL.txt`.
+
+## Optional Phase 2 preview
+
+First index a small test folder with Quick scan or AI scan. With the Ollama desktop
+app running on your Mac, run these from the extracted folder, substituting the same
+media directory for ~/Movies/SomeFolder.
+
+    ollama pull qwen3-vl:2b
+    uv run --frozen glimpse.py vision ~/Movies/SomeFolder --samples 1
+
+Reload the library. This separate command sends saved previews to localhost only.
+The launcher does not run it automatically. Up to 24 samples per file are supported.
+Repeat with the same model and samples to reuse cached results. This is an experimental
+feature. The offline test uses a simulated Ollama response.
+
+    uv run --frozen python test_vision.py

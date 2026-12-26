@@ -46,8 +46,8 @@ def api_file(fid: int):
             "size": f["size"], "meta": meta,
             "width": width, "height": height,  # upright, as it plays
             "specs": search.specs(meta, (width, height)),
-            "offer": tagger.offer_line(db, fid),
             "frames": frames,
+            "descriptions": q("SELECT t,caption,model FROM vision WHERE file_id=? ORDER BY t"),
             "transcript": q("SELECT start, stop, text, en FROM segments WHERE file_id=? ORDER BY start"),
             "people": q("SELECT p.id, p.name, MIN(fc.crop) AS crop, MIN(fc.t) AS t FROM faces fc "
                         "JOIN people p ON p.id = fc.person_id WHERE fc.file_id=? GROUP BY p.id"),
@@ -94,7 +94,7 @@ def _known(db, tag):
 class Teach(BaseModel):
     name: str = Field(min_length=1, max_length=40)
     prompt: str = Field(min_length=3, max_length=200)
-    kind: Literal["about", "shot"] = "about"
+    kind: Literal["about", "shot", "scene", "action"] = "about"
 
 
 @app.post("/api/tags")

@@ -28,13 +28,16 @@ def media_paths(root):
                 yield p
 
 
-def scan(folder, data=store.DATA, log=print):
+def scan(folder, data=store.DATA, log=print, quick=False):
     root = Path(folder).expanduser().resolve()
     if not root.is_dir():
         raise SystemExit(f"Not a folder: {root}")
     db = store.connect(data)
-    refresh_vectors(db, data, log)
-    paths = sorted(media_paths(root))
+    if root == data.resolve() or data.resolve() in root.parents:
+        raise SystemExit("Choose a source folder outside the generated library")
+    if not quick:
+        refresh_vectors(db, data, log)
+    paths = sorted(p for p in media_paths(root) if data.resolve() not in p.parents)
     seen = {str(p) for p in paths}
     prefix = str(root) + os.sep
     for row in db.execute("SELECT id, path FROM files").fetchall():
@@ -46,25 +49,35 @@ def scan(folder, data=store.DATA, log=print):
     done = 0
     for n, p in enumerate(paths, 1):
         st = p.stat()
-        row = db.execute("SELECT id, mtime, size FROM files WHERE path=?", (str(p),)).fetchone()
+        row = db.execute("SELECT id, mtime, size, meta FROM files WHERE path=?", (str(p),)).fetchone()
         if row and row["mtime"] == st.st_mtime and row["size"] == st.st_size:
-            continue
-        if row:
-            remove(db, data, row["id"])
+            if quick or not json.loads(row["meta"] or "{}").get("quick"):
+                continue
+        # Stage a replacement under a fresh ID. A failed decode must leave the old
+        # previews, corrections and file record available after rollback.
         log(f"[{n}/{len(paths)}] {p.name}")
         started = time.time()
         try:
-            index_file(db, data, p, st)
+            if row:
+                db.execute("UPDATE files SET path=? WHERE id=?", (f"staging:{row['id']}", row["id"]))
+            new_id = index_file(db, data, p, st, quick)
+            if row:
+                db.execute("INSERT INTO tags SELECT ?,tag,kind,source,share FROM tags "
+                           "WHERE file_id=? AND source IN ('user','hidden')", (new_id,row["id"]))
+                db.execute("DELETE FROM files WHERE id=?", (row["id"],))
             db.commit()
+            if row:
+                shutil.rmtree(file_dir(data, row["id"]), ignore_errors=True)
             done += 1
             log(f"         done in {time.time() - started:.1f}s")
         except Exception as e:  # one unreadable file must not stop the whole scan
             db.rollback()
             log(f"         skipped: {e}")
-    translate_missing(db, log)
+    if not quick:
+        translate_missing(db, log)
     assign_people(db)
     db.commit()
-    tagger.tag_all(db, data)
+    tagger.tag_all(db, data, quick_only=quick)
     total = db.execute("SELECT COUNT(*) FROM files").fetchone()[0]
     log(f"Indexed {done} new or changed files. {total} files in the library.")
     db.close()
@@ -75,7 +88,7 @@ def refresh_vectors(db, data, log=print):
     row = db.execute("SELECT value FROM settings WHERE key='clip'").fetchone()
     if row and row[0] == ai.CLIP_ID:
         return
-    frames = db.execute("SELECT id, image FROM frames").fetchall()
+    frames = db.execute("SELECT id, image FROM frames WHERE emb IS NOT NULL").fetchall()
     if frames:
         log(f"Updating {len(frames)} frames for the search model {ai.CLIP_ID}...")
         embs = ai.embed_images([data / f["image"] for f in frames])
@@ -107,7 +120,7 @@ def remove(db, data, fid):
     shutil.rmtree(file_dir(data, fid), ignore_errors=True)
 
 
-def index_file(db, data, path, st):
+def index_file(db, data, path, st, quick=False):
     kind = media.kind_of(path)
     fid = db.execute("INSERT INTO files(path, kind, mtime, size, indexed_at) VALUES (?,?,?,?,?)",
                      (str(path), kind, st.st_mtime, st.st_size, time.time())).lastrowid
@@ -130,22 +143,25 @@ def index_file(db, data, path, st):
             if media.needs_proxy(path, meta):
                 media.make_proxy(path, d / "proxy.mp4")
 
-        embs = ai.embed_images([f for _, f in frames])
+        if quick:
+            meta["quick"] = True
+        embs = [None] * len(frames) if quick or not frames else ai.embed_images([f for _, f in frames])
         db.executemany("INSERT INTO frames(file_id, t, image, emb) VALUES (?,?,?,?)",
-                       [(fid, t, rel(data, f), store.to_blob(e)) for (t, f), e in zip(frames, embs)])
+                       [(fid, t, rel(data, f), None if e is None else store.to_blob(e)) for (t, f), e in zip(frames, embs)])
 
-        if kind in ("video", "audio") and meta.get("audio_codec"):
+        if not quick and kind in ("video", "audio") and meta.get("audio_codec"):
             segments, meta["language"] = ai.transcribe(media.load_audio(path))
             db.executemany("INSERT INTO segments(file_id, start, stop, text) VALUES (?,?,?,?)",
                            [(fid, a, b, text) for a, b, text in segments])
 
-        for i, (t, f) in enumerate(frames):
+        for i, (t, f) in enumerate([] if quick else frames):
             for crop, emb in ai.find_faces(f, d / f"face{i}_"):
                 db.execute("INSERT INTO faces(file_id, t, crop, emb) VALUES (?,?,?,?)",
                            (fid, t, rel(data, crop), store.to_blob(emb)))
 
         db.execute("UPDATE files SET kind=?, duration=?, meta=? WHERE id=?",
                    (kind, meta.get("duration"), json.dumps(meta), fid))
+        return fid
     except Exception:
         shutil.rmtree(d, ignore_errors=True)
         raise

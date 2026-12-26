@@ -1,5 +1,6 @@
 # your library: index, previews and face crops of your own footage. Never commit it.
 data/
+data-general/
 .venv/
 __pycache__/
 .DS_Store

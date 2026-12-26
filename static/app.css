@@ -195,13 +195,13 @@ main { padding: 24px 32px 64px; min-height: calc(100dvh - var(--bar-h)); outline
 
 /* One colour per kind of label, the same on tiles, filters, the clip panel and the Labels page.
    Each colour on its tint, and on white, is 5.6:1 or more. */
-[data-c="offer"]   { --c: #A3263F; --c-tint: #F8E7EA; }
+[data-c="action"]   { --c: #A3263F; --c-tint: #F8E7EA; }
 [data-c="yours"]   { --c: #8A4B1F; --c-tint: #F5ECE5; }
 [data-c="shows"]   { --c: #2E6A47; --c-tint: #E8F1EA; }
 [data-c="shot"]    { --c: #2C5A82; --c-tint: #E7EEF5; }
 [data-c="filmed"]  { --c: #7A5810; --c-tint: #F7EFDB; }
 [data-c="details"] { --c: #4A4844; --c-tint: #F1F0EC; }
-[data-theme="night"] [data-c="offer"]   { --c: #F09AAE; --c-tint: #3E2028; }
+[data-theme="night"] [data-c="action"]   { --c: #F09AAE; --c-tint: #3E2028; }
 [data-theme="night"] [data-c="yours"]   { --c: #E0A06C; --c-tint: #3B2A1D; }
 [data-theme="night"] [data-c="shows"]   { --c: #86CFA0; --c-tint: #1C3326; }
 [data-theme="night"] [data-c="shot"]    { --c: #8CB9E6; --c-tint: #1B2C3D; }
@@ -223,10 +223,6 @@ main { padding: 24px 32px 64px; min-height: calc(100dvh - var(--bar-h)); outline
 @container (max-width: 200px) {  /* a narrow tile (two to a phone row): the row name goes above its tags */
   .rows .row { grid-template-columns: minmax(0, 1fr); gap: 2px; }
   .rows dt { height: 18px; }
-}
-.rows .quote {
-  flex-basis: 100%; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-  font-size: 12px; line-height: 1.4; color: var(--ink);
 }
 .hit {
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
@@ -403,3 +399,9 @@ body.has-file .panel {
   .grid > li:hover > .plate, .grid > li:hover .frame img { transform: none; }
   .ghost .frame { animation: none; }
 }
+
+[data-c="scene"] { --c: #644194; --c-tint: #EFE9FB; }
+[data-theme="night"] [data-c="scene"] { --c: #CDB2F5; --c-tint: #352748; }
+[data-c="vision"] { --c: #086965; --c-tint: #d9f1ee; }
+[data-theme="night"] [data-c="vision"] { --c: #9fe0d7; --c-tint: #163330; }
+.vision-note { margin: 8px 0; line-height: 1.5; font-size: 14px; }

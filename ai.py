@@ -8,10 +8,10 @@ from pathlib import Path
 import numpy as np
 
 MODELS = Path(__file__).parent / "models"
-# Apple MobileCLIP2-S2: found the right clip 12/12 vs 11/12 for ViT-B-32 on our test footage, 398 MB
+# Apple MobileCLIP2-S2, about 398 MB
 CLIP_ARCH, CLIP_WEIGHTS = "MobileCLIP2-S2", "dfndr2b"
 CLIP_ID = f"{CLIP_ARCH}/{CLIP_WEIGHTS}"  # stored with the vectors; a change triggers re-embedding
-WHISPER = "deepdml/faster-whisper-large-v3-turbo-ct2"  # already in the Hugging Face cache here
+WHISPER = "deepdml/faster-whisper-large-v3-turbo-ct2"
 SAME_PERSON = 0.40  # SFace cosine similarity; OpenCV suggests 0.363 for pairs, centroids sit higher
 ZOO = "https://github.com/opencv/opencv_zoo/raw/main/models"
 FACE_MODELS = {  # OpenCV Zoo face models (37 MB together), fetched once into models/ on first use

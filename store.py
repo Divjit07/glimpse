@@ -4,7 +4,7 @@ from pathlib import Path
 
 import numpy as np
 
-DATA = Path(__file__).parent / "data"
+DATA = Path(__file__).parent / "data-general"
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS files(
@@ -16,6 +16,12 @@ CREATE TABLE IF NOT EXISTS frames(
 CREATE TABLE IF NOT EXISTS segments(
   file_id INTEGER NOT NULL REFERENCES files(id) ON DELETE CASCADE,
   start REAL, stop REAL, text TEXT, en TEXT);  -- en: English, for speech in other languages
+CREATE TABLE IF NOT EXISTS vision(
+  file_id INTEGER NOT NULL REFERENCES files(id) ON DELETE CASCADE,
+  frame_id INTEGER PRIMARY KEY REFERENCES frames(id) ON DELETE CASCADE,
+  t REAL NOT NULL, model TEXT NOT NULL, fingerprint TEXT NOT NULL,
+  caption TEXT NOT NULL, tags TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS vision_file ON vision(file_id);
 CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT);
 CREATE TABLE IF NOT EXISTS people(id INTEGER PRIMARY KEY, name TEXT);
 CREATE TABLE IF NOT EXISTS faces(

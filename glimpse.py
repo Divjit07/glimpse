@@ -2,7 +2,7 @@
 
   uv run glimpse.py index ~/Movies/MyFootage   # scan a folder (run again any time to pick up changes)
   uv run glimpse.py serve                      # open http://127.0.0.1:8765
-  uv run glimpse.py find "close-up of a facial" --label vertical --json   # for Claude and scripts
+  uv run glimpse.py find "close-up of a bird" --label vertical --json   # for Claude and scripts
   uv run glimpse.py labels                     # every label and how many files have it
 """
 import argparse
@@ -12,8 +12,9 @@ import json
 def main():
     ap = argparse.ArgumentParser(prog="glimpse", description="Local AI media library")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    sub.add_parser("index", help="scan a folder and index its photos, videos and audio") \
-        .add_argument("folder")
+    index = sub.add_parser("index", help="scan photos, videos and audio")
+    index.add_argument("folder")
+    index.add_argument("--quick", action="store_true", help="previews and metadata only, no AI models")
     sub.add_parser("serve", help="start the search app on this Mac") \
         .add_argument("--port", type=int, default=8765)
     find = sub.add_parser("find", help="search the library; prints file paths and the matching moments")
@@ -23,7 +24,18 @@ def main():
     find.add_argument("--limit", type=int, default=10)
     find.add_argument("--json", action="store_true", help="machine-readable output")
     sub.add_parser("labels", help="list every label and how many files have it")
+    import vision
+    visual = sub.add_parser("vision", help="describe indexed frames with local Ollama")
+    visual.add_argument("folder")
+    visual.add_argument("--model", choices=vision.MODELS, default=vision.MODELS[0])
+    visual.add_argument("--samples", type=int, default=3, help="maximum saved frames per file (1-24)")
     args = ap.parse_args()
+    if args.cmd == "vision":
+        try:
+            vision.scan(args.folder, args.model, args.samples)
+        except (ValueError, KeyError, OSError, vision.http.client.HTTPException) as exc:
+            raise SystemExit(f"Vision stopped. Check the local Ollama app. {exc}") from exc
+        return
 
     if args.cmd in ("find", "labels"):
         import search
@@ -46,15 +58,13 @@ def main():
             if h["moments"]:
                 print("   moments: " + " · ".join(
                     f"{_clock(m['t'])} {m['why']}" + (f' "{m["text"]}"' if m.get("text") else "") for m in h["moments"]))
-            if h["offer"]:
-                print(f'   offer: "{h["offer"]}"')
             print("   labels: " + ", ".join(t["tag"] for t in h["tags"]))
-        if not hits:
+        if not hits and not args.json:
             print("Nothing found.")
         return
     if args.cmd == "index":
         import indexer
-        indexer.scan(args.folder)
+        indexer.scan(args.folder, quick=args.quick)
     else:
         import uvicorn
 
@@ -62,7 +72,6 @@ def main():
         import indexer
         import server
         import store
-        ai.clip()  # load the search model now so the first search is instant
         db = store.connect()
         indexer.refresh_vectors(db, store.DATA)
         db.close()

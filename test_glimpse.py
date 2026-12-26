@@ -122,35 +122,33 @@ def test_tags_are_auto_made_editable_and_searchable():
         db = store.connect(data)
         (data / "files/1").mkdir(parents=True)
         Image.new("RGB", (90, 160)).save(data / "files/1/f0.jpg")  # a vertical frame
-        massage, other = unit([1, 0, 0]), unit([0, 0, 1])
+        animals, other = unit([1, 0, 0]), unit([0, 0, 1])
         db.execute("""INSERT INTO files(id, path, kind, meta) VALUES
                       (1, '/m/a.mov', 'video', '{"created": "2024-05-01T10:00:00Z", "language": "en"}')""")
         db.execute("INSERT INTO frames(file_id, t, image, emb) VALUES (1, 1, 'files/1/f0.jpg', ?)",
-                   (store.to_blob(massage),))
-        db.execute("INSERT INTO segments(file_id, start, stop, text) VALUES (1, 0, 2, 'Book now and get 20% off')")
+                   (store.to_blob(animals),))
+        db.execute("INSERT INTO segments(file_id, start, stop, text) VALUES (1, 0, 2, 'The trail ends here')")
         db.execute("INSERT INTO files(id, path, kind, meta) VALUES (2, '/m/b.jpg', 'image', '{}')")
         real = ai.embed_text
-        ai.embed_text = lambda prompt: massage if "massag" in prompt else other
+        ai.embed_text = lambda prompt: animals if "wild animal" in prompt else other
         tagger._labels.cache_clear()
         try:
             tagger.tag_all(db, data)
             names = lambda fid: [t["tag"] for t in tagger.visible(db, fid)]
-            assert names(1) == ["offer", "massage", "vertical", "talking", "May 2024"], names(1)  # the month it was filmed
+            assert names(1) == ["animals", "vertical", "talking", "May 2024"], names(1)  # the month it was filmed
             assert names(2) == [], names(2)  # an image with no date or frames gets nothing made up
 
-            tagger.remove(db, 1, "massage")
+            tagger.remove(db, 1, "animals")
             tagger.add(db, 1, "hero shot")
             tagger.tag_all(db, data)  # a later index run keeps hand edits
-            assert names(1) == ["hero shot", "offer", "vertical", "talking", "May 2024"], names(1)
-            tagger.add(db, 1, "Massage")  # re-adding a removed auto tag brings it back (any case)
-            assert "massage" in names(1), names(1)
+            assert names(1) == ["hero shot", "vertical", "talking", "May 2024"], names(1)
+            tagger.add(db, 1, "Animals")  # re-adding a removed auto tag brings it back (any case)
+            assert "animals" in names(1), names(1)
         finally:
             ai.embed_text = real
             tagger._labels.cache_clear()
 
         zero = lambda text: np.zeros(3, np.float32)
-        offers = search.search(db, "", tag="offer")
-        assert [r["name"] for r in offers] == ["a.mov"] and offers[0]["offer"] == "Book now and get 20% off", offers
         hit = search.search(db, "hero shot", embed=zero)[0]
         assert hit["name"] == "a.mov" and "tag" in hit["why"] and "hero shot" in [t["tag"] for t in hit["tags"]], hit
         db.close()
@@ -160,36 +158,36 @@ def test_labels_rename_merge_delete_everywhere_and_new_ai_labels():
     with tempfile.TemporaryDirectory() as tmp:
         data = Path(tmp)
         db = store.connect(data)
-        massage, gift, other = unit([1, 0, 0]), unit([0, 1, 0]), unit([0, 0, 1])
-        for fid, emb in ((1, massage), (2, gift)):
+        animals, kite, other = unit([1, 0, 0]), unit([0, 1, 0]), unit([0, 0, 1])
+        for fid, emb in ((1, animals), (2, kite)):
             (data / f"files/{fid}").mkdir(parents=True)
             Image.new("RGB", (90, 160)).save(data / f"files/{fid}/f0.jpg")
             db.execute("INSERT INTO files(id, path, kind, meta) VALUES (?, ?, 'video', '{}')", (fid, f"/m/{fid}.mov"))
             db.execute("INSERT INTO frames(file_id, t, image, emb) VALUES (?, 1, ?, ?)",
                        (fid, f"files/{fid}/f0.jpg", store.to_blob(emb)))
         real = ai.embed_text
-        ai.embed_text = lambda p: massage if "massag" in p else gift if "gift" in p else other
+        ai.embed_text = lambda p: animals if "wild animal" in p else kite if "kite" in p else other
         tagger._labels.cache_clear()
         names = lambda fid: {t["tag"] for t in tagger.visible(db, fid)}
         try:
             tagger.tag_all(db, data)
-            assert {"massage", "vertical", "no talking"} <= names(1), names(1)
+            assert {"animals", "vertical", "no talking"} <= names(1), names(1)
 
-            tagger.rename(db, "massage", "Massage therapy")  # an AI label
+            tagger.rename(db, "animals", "Wildlife")  # an AI label
             tagger.rename(db, "vertical", "9:16")            # a fact label
             tagger.add(db, 1, "hero")
             tagger.add(db, 2, "Hero shot")
             tagger.rename(db, "hero", "hero shot")           # merge into an existing label
             tagger.drop(db, "no talking")
             tagger.tag_all(db, data)  # a later index run keeps all of it
-            assert names(1) == {"Massage therapy", "9:16", "Hero shot"}, names(1)
+            assert names(1) == {"Wildlife", "9:16", "Hero shot"}, names(1)
             assert names(2) == {"9:16", "Hero shot"}, names(2)
 
-            tagger.teach(db, data, "gift card", "a gift card in a hand")  # a new AI label tags files at once
-            assert "gift card" in names(2) and "gift card" not in names(1), (names(1), names(2))
-            tagger.rename(db, "gift card", "Gift card")  # a change of case only
+            tagger.teach(db, data, "blue kite", "a blue kite in a hand")  # a new AI label tags files at once
+            assert "blue kite" in names(2) and "blue kite" not in names(1), (names(1), names(2))
+            tagger.rename(db, "blue kite", "Blue kite")  # a change of case only
             tagger.tag_all(db, data)
-            assert "Gift card" in names(2), names(2)
+            assert "Blue kite" in names(2), names(2)
         finally:
             ai.embed_text = real
             tagger._labels.cache_clear()
@@ -230,6 +228,60 @@ def test_face_models_download_once_and_never_half():
             assert len(calls) == 1, "a model on disk is not fetched again"
         finally:
             ai.MODELS, urllib.request.urlretrieve = real_dir, real_get
+
+
+def test_quick_scan_upgrade_preserves_choices_and_failed_scan_keeps_preview():
+    from unittest.mock import patch
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        data = root / "catalogue"
+        src = root / "blue.png"
+        Image.new("RGB", (120, 80), "blue").save(src)
+        original = src.read_bytes()
+        def run(quick):
+            indexer.scan(root, data, log=lambda _: None, quick=quick)
+        with patch.object(ai, "clip", side_effect=AssertionError("no models in quick scan")):
+            run(True)
+            run(True)
+        db = store.connect(data)
+        assert db.execute("SELECT COUNT(*) FROM files").fetchone()[0] == 1
+        assert search.search(db, "horizontal")[0]["name"] == src.name
+        tagger.remove(db, 1, "horizontal")
+        tagger.add(db, 1, "select")
+        db.commit()
+        with patch.object(ai, "embed_images", side_effect=RuntimeError("offline")):
+            run(False)
+        assert (data / "files/1/f0.jpg").is_file()
+        assert db.execute("SELECT id FROM files").fetchone()[0] == 1
+        tagger._labels.cache_clear()
+        with patch.object(ai, "embed_images", return_value=[unit([1,0])]), \
+             patch.object(ai, "find_faces", return_value=[]), \
+             patch.object(ai, "embed_text", return_value=unit([0,1])):
+            run(False)
+        tagger._labels.cache_clear()
+        fid = db.execute("SELECT file_id FROM frames WHERE emb IS NOT NULL").fetchone()[0]
+        assert [r["tag"] for r in tagger.visible(db, fid)] == ["select"]
+        assert src.read_bytes() == original
+        db.close()
+
+
+def test_low_evidence_action_abstains():
+    from unittest.mock import patch
+    with patch.object(tagger, "_labels", return_value=np.eye(2)):
+        pairs = [("running", "a runner"), (None, "no activity")]
+        assert not tagger._pick(np.array([[.128,.12]]), pairs, "action")
+        assert not tagger._pick(np.array([[.25,.245]]), pairs, "action")
+        assert tagger._pick(np.array([[.35,.15]]), pairs, "action") == [("running", 1.0)]
+
+
+def test_library_isolation_and_categories():
+    with tempfile.TemporaryDirectory() as tmp:
+        a, b = (store.connect(Path(tmp) / n) for n in ("a","b"))
+        assert {r["kind"] for r in tagger.vocab(a)} == {"about","shot","scene","action"}
+        tagger.teach(a, Path(tmp)/"a", "Blue umbrella", "a blue umbrella", "about")
+        assert tagger.is_ai(a, "Blue umbrella") and not tagger.is_ai(b, "Blue umbrella")
+        a.close()
+        b.close()
 
 
 if __name__ == "__main__":

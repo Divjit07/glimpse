@@ -39,6 +39,7 @@ def search(db, q="", person=None, tag=None, limit=60, embed=None):
             from ai import embed_text as embed
         hits = {}
         _visual(db, q, embed, hits)
+        _described(db, q, hits)
         _spoken(db, q, hits)
         _filename(db, q, hits)
         _tagged(db, q, hits)
@@ -98,6 +99,25 @@ def _share(patterns, text):
 
 def _patterns(words):
     return [re.compile(rf"\b{re.escape(w)}") for w in words]
+
+
+def _described(db, q, hits):
+    words = _words(q)
+    if not words:
+        return
+    patterns = _patterns(words)
+    best = {}
+    for r in db.execute("SELECT file_id,t,caption FROM vision ORDER BY t"):
+        score = _share(patterns, r["caption"])
+        fid = r["file_id"]
+        if score >= .5 and score > best.get(fid, (0,))[0]:
+            best[fid] = (score, r)
+    for fid, (score, r) in best.items():
+        hit = hits.setdefault(fid, _blank())
+        hit["score"] += .5 * score
+        hit.update(t=r["t"], image=None)
+        hit["why"].append("vision")
+        hit["moments"].insert(0, {"t":r["t"], "why":"vision", "text":r["caption"]})
 
 
 def _spoken(db, q, hits):
@@ -191,9 +211,9 @@ def _card(db, fid, h):
                          (fid, h["t"])).fetchone()
         image = row["image"] if row else None
     w, hgt = _size(image)
-    moments = sorted({m["t"]: m for m in h["moments"]}.values(), key=lambda m: m["t"])
+    moments = sorted({m["t"]: m for m in reversed(h["moments"])}.values(), key=lambda m: m["t"])
     return {"id": fid, "name": Path(f["path"]).name, "path": f["path"], "kind": f["kind"],
             "duration": f["duration"], "width": w, "height": hgt, "moments": moments,
             "t": h["t"], "thumb": image, "snippet": h["snippet"], "why": h["why"],
             "specs": specs(json.loads(f["meta"] or "{}"), (w, hgt)),
-            "tags": tagger.visible(db, fid), "offer": tagger.offer_line(db, fid), "score": round(h["score"], 3)}
+            "tags": tagger.visible(db, fid), "score": round(h["score"], 3)}

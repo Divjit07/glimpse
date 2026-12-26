@@ -3,15 +3,15 @@
 // linked, reloaded, or opened directly by Claude.
 
 const $ = (sel, root = document) => root.querySelector(sel);
-const KIND = { custom: 'Yours', use: 'Offer', about: 'Shows', shot: 'Shot', format: 'Format', sound: 'Sound', people: 'People', year: 'Filmed' };
+const KIND = { custom: 'Yours', vision: 'Vision', scene: 'Scene', action: 'Action', about: 'Shows', shot: 'Shot', format: 'Format', sound: 'Sound', people: 'People', year: 'Filmed' };
 // One colour per kind of label, the same on tiles, filters, the clip panel and the Labels page.
-const HUE = { custom: 'yours', use: 'offer', about: 'shows', shot: 'shot', year: 'filmed', format: 'details', sound: 'details', people: 'details' };
-const TILE_ROWS = [['offer', 'Offer', ['use']], ['yours', 'Yours', ['custom']], ['shows', 'Shows', ['about']],
-  ['shot', 'Shot', ['shot']], ['filmed', 'Filmed', ['year']], ['details', 'Details', ['format', 'sound', 'people']]];
+const HUE = { custom: 'yours', vision: 'vision', scene: 'scene', action: 'action', about: 'shows', shot: 'shot', year: 'filmed', format: 'details', sound: 'details', people: 'details' };
+const TILE_ROWS = [['yours', 'Yours', ['custom']], ['vision', 'Vision', ['vision']], ['shows', 'Shows', ['about']],
+  ['scene', 'Scene', ['scene']], ['action', 'Action', ['action']], ['shot', 'Shot', ['shot']], ['filmed', 'Filmed', ['year']], ['details', 'Details', ['format', 'sound', 'people']]];
 const ROW_TAGS = 3;  // tags in a tile row before "+N"
 const KIND_ORDER = Object.keys(KIND);
-const AI = new Set(['about', 'shot']);
-const FACTS = ['format', 'sound', 'people', 'year', 'use'];
+const AI = new Set(['vision', 'about', 'shot', 'scene', 'action']);
+const FACTS = ['format', 'sound', 'people', 'year'];
 const FILE_KIND = { video: 'Video', image: 'Photo', audio: 'Audio' };
 const KEYS = ['view', 'q', 'label', 'person', 'file', 't'];
 const reduceQ = matchMedia('(prefers-reduced-motion: reduce)');
@@ -152,9 +152,9 @@ function renderSide(s) {
     lib.photos && plural(lib.photos, 'photo'), lib.audio && `${lib.audio} audio`,
     lib.seconds && `${clock(lib.seconds)} of footage`].filter(Boolean).join(' · ') : '';
   renderFilters(s);
-  const count = test => labels.filter(l => test(l.kind)).length;
+  const count = test => labels.filter(l => l.files > 0 && test(l.kind)).length;
   $('#side-foot').replaceChildren(
-    lib ? el('dl', { class: 'specs' }, spec('People', String(lib.people)), spec('Labels', String(labels.length))) : null,
+    lib ? el('dl', { class: 'specs' }, spec('People', String(lib.people)), spec('Labels', String(count(() => true)))) : null,
     el('p', { class: 'meta' }, `${count(k => AI.has(k))} labels found by looking, ${count(k => FACTS.includes(k))} read from the files, `
       + `${count(k => k === 'custom')} added by you.`),
     s.view === 'labels' ? null : el('a', { class: 'btn quiet', href: '/?view=labels' }, 'Manage labels'));
@@ -241,15 +241,12 @@ function tileLabels(it, s) {
     const tags = (it.tags || []).filter(t => kinds.includes(t.kind));
     let shown = hue === 'filmed' && filmed ? [{ tag: day(filmed), on: tags.some(on) }]  // the day, not just the month
       : tags.map(t => ({ tag: t.tag, on: on(t) })).sort((a, b) => b.on - a.on);
-    const quote = hue === 'offer' && it.offer;
-    if (quote) shown = shown.filter(t => t.tag.toLowerCase() !== 'offer');  // the row already says Offer
-    if (!shown.length && !quote && hue !== 'filmed') return null;  // a missing date is worth saying; other empty rows are not
+    if (!shown.length && hue !== 'filmed') return null;  // a missing date is worth saying; other empty rows are not
     const more = shown.length - ROW_TAGS;
     return el('div', { class: 'row', 'data-c': hue }, el('dt', {}, name),
-      el('dd', {}, shown.length || quote
+      el('dd', {}, shown.length
         ? [shown.slice(0, ROW_TAGS).map(t => el('span', { class: 'tag' + (t.on ? ' on' : '') }, t.tag)),
-           more > 0 ? el('span', { class: 'more' }, `+${more}`, el('span', { class: 'sr' }, ' more')) : null,
-           quote ? el('span', { class: 'quote' }, `“${quote}”`) : null]
+           more > 0 ? el('span', { class: 'more' }, `+${more}`, el('span', { class: 'sr' }, ' more')) : null]
         : el('span', { class: 'none' }, 'not recorded')));
   }).filter(Boolean);
   return rows.length ? el('dl', { class: 'rows' }, rows) : null;
@@ -367,19 +364,21 @@ function renderFileLabel(f, s) {
   const remove = t => el('button', { type: 'button', class: 'tbtn', title: 'Remove from this file',
     'aria-label': `Remove “${t.tag}” from this file`, onclick: () => removeTag(f, t.tag) }, icon('x'));
   const english = f.transcript.some(l => l.en && l.en !== l.text);
-  const extra = t => t.kind === 'use' && f.offer ? ` · “${f.offer}”`
-    : t.kind === 'sound' && f.meta.language && t.tag === 'talking'
+  const extra = t => t.kind === 'sound' && f.meta.language && t.tag === 'talking'
       ? ` · ${lang.of(f.meta.language) || f.meta.language}${english ? ', English added' : ''}` : '';
   const hit = s.q && byId.get(String(f.id));
 
   $('#file-label').replaceChildren(...[
+    f.descriptions?.length ? block('Frame descriptions', f.descriptions[0].model,
+      f.descriptions.map(d => el('p', {class: 'vision-note'},
+        f.kind === 'video' ? clock(d.t) + ' · ' : '', d.caption))) : null,
     block('Contains', 'share of frames', contains.length
       ? el('ul', { class: 'ingredients' }, contains.map(t => el('li', { 'data-c': HUE[t.kind] },
           el('span', { class: 'nm' }, t.tag),
           t.share != null
             ? [el('span', { class: 'meter', 'aria-hidden': 'true' }, el('i', { style: `--v:${t.share}`, 'data-v': t.share })),
                el('span', { class: 'pc' }, pct(t.share), el('span', { class: 'sr' }, ' of frames'))]
-            : el('span', { class: 'by' }, 'added by hand'),
+            : el('span', { class: 'by' }, t.kind === 'vision' ? 'Vision' : 'added by hand'),
           remove(t))))
       : el('p', { class: 'empty' }, 'Nothing recognised yet. Teach Glimpse a label on the Labels page.')),
     block('Specs', null, el('dl', { class: 'specs' }, specRows(f))),
@@ -474,8 +473,8 @@ function namePerson(row, f, p) {
 }
 
 // ---------- labels view: rename, merge, delete, teach ----------
-const SOURCE_NOTE = { custom: 'Added by hand', format: 'Read from the file', sound: 'Heard in the file', people: 'Faces counted',
-  year: 'Recorded date', use: 'Words like offer, % off, book now' };
+const SOURCE_NOTE = { vision: 'Generated from sampled frames', custom: 'Added by hand', format: 'Read from the file', sound: 'Heard in the file', people: 'Faces counted',
+  year: 'Recorded date' };
 
 function renderLabels(flashName) {
   const rows = [];

@@ -76,10 +76,10 @@ document.documentElement.dataset.side = localStorage.getItem('glimpse-side') || 
       <form class="teach" id="teach">
         <h2>Teach a new label</h2>
         <div class="teach-fields">
-          <label>Name <input name="name" required maxlength="40" placeholder="gift card" autocomplete="off"></label>
+          <label>Name <input name="name" required maxlength="40" placeholder="umbrella" autocomplete="off"></label>
           <label>What it looks like <input name="prompt" required minlength="3" maxlength="200" autocomplete="off"
-                 placeholder="a hand holding a gift card at the front desk"></label>
-          <label>Kind <select name="kind"><option value="about">Shows</option><option value="shot">Shot</option></select></label>
+                 placeholder="a hand holding a bright yellow umbrella"></label>
+          <label>Kind <select name="kind"><option value="about">Shows</option><option value="scene">Scene</option><option value="action">Action</option><option value="shot">Shot</option></select></label>
           <button class="btn" type="submit">Teach label</button>
         </div>
         <p class="form-status" id="teach-status" role="status"></p>
