@@ -1,10 +1,12 @@
 # Glimpse Phase 2 recovery
 
+**Read next:** [Studio, Analyze and vision experiment history](EXPERIMENT_HISTORY.md). It records the intended workflows, what was attempted, what survives and how to inspect the original snapshot independently.
+
 ## Scope and provenance
 
 Use **Divjit07/glimpse-private** only. The owner's active work is on `feat/client-projects-upload` (observed at `3eaa8ffd0508a447ec1da557bf5a6700c513972c`). This recovery is isolated on `codex/phase-2`, directly from private `main` at `a383a2be91fc57e34d3c07226e7a1c4b5f8c465c`. No merge or feature-branch code was requested. The branch is an older snapshot and may lack substantial newer functionality. Do not replace the owner's working tree with it.
 
-All 28 files of Glimpse-Phase2.zip are at repository root with their original relative paths, without the enclosing directory. Archive SHA-256 is `99c2ac0928d228255c09486873af3bda5626c0ae29c31c690013ea8fb699abac`. Identical assets come from the base commit. Keep the three base-only .claude and .impeccable files untouched. This handoff is the only new document outside the archive. No missing code has been reconstructed.
+All 28 files of Glimpse-Phase2.zip are at repository root with their original relative paths, without the enclosing directory. Archive SHA-256 is `99c2ac0928d228255c09486873af3bda5626c0ae29c31c690013ea8fb699abac`. Identical assets come from the base commit. Keep the three base-only .claude and .impeccable files untouched. The original recovery added this handoff. A later documentation-only update added CLAUDE.md and the experiment history. No missing code has been reconstructed.
 
 ## Recovered behavior
 
