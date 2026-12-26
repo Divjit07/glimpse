@@ -1,60 +1,50 @@
-# Product
+# Glimpse product vision
 
 <!-- impeccable:product-schema 1 -->
 
 ## Platform
 
-web
+A Mac-first local media library with a browser interface and Python CLI. The long-term goal is a personal editing assistant that can find, explain and reuse footage across projects while the owner retains control of every source file.
 
 ## Users
 
-- **Claude, driven by the owner's director skill (main user).** The owner says "open Glimpse, find shots for this reel, make me a reel". Claude has to find shots by description, tag, person or spoken words, read exact file paths and times, and hand them to the edit. It works through a command line and Claude's built-in browser pane, so every control must be named, every view must have its own URL, and results must be readable as text.
-- **The owner (a spa/beauty business).** Browses footage a few times a week to plan posts and ads, checks what Claude picked, fixes labels.
-- **An editor / social media person.** Pulls many clips fast on busy days.
-- A business partner may use it too, on their own Mac.
+- A creator wants to find a shot remembered by appearance or a line remembered by meaning.
+- An editor needs precise moments, source references, alternative takes and an editable sequence.
+- A production team wants to know what is unusable or missing while still on location.
+- An agency needs distinct projects, permissions, vocabularies and usage records across brands.
+- A coding or editing assistant needs documented commands and machine-readable results.
 
-## Product Purpose
+## Product promise
 
-Glimpse is a private, local library for a business's raw photos and videos. It indexes a folder on the Mac and makes the footage findable: by describing the shot, by what was said, by who is in it, and by labels. The goal is to reuse raw footage to make content quickly. Success: a shot asked for in plain words is found in seconds, with its exact moment, by a person or by Claude.
+A creator plugs in a drive, chooses a folder and starts browsing while analysis continues. Later they ask for an unused close-up, hear the matching line, correct a label and reuse the segment. After a restart or model change the correction still wins. When an original is offline, the catalogue identifies the drive to reconnect. This describes the intended experience. [Progress](docs/PROGRESS.md) separates current behavior from plans.
 
-## Positioning
+## What makes the product useful
 
-Everything runs on the owner's Mac. Nothing is uploaded, there are no accounts, and client footage never leaves the machine. It understands the footage itself (what is shown, what is said, who appears), not only file names, and it is built to be driven by an AI director as much as by a person.
+1. **Find moments.** Combine visual similarity, speech, text, labels, source facts and eventually sound. Explain why a result matched and open at the right time.
+2. **Reuse work.** Match scripts to existing footage, show previous use and list the missing shots before a reshoot.
+3. **Respect creative judgment.** Let users correct, undo, compare and approve. Treat A-roll, B-roll, hooks and best takes as project-dependent roles.
+4. **Work anywhere.** Users can start with local folders, external drives and a single machine. Make network services optional.
 
-## Operating Context
+## Design for a general audience
 
-- Media: phone footage from the spa (treatments, rooms, team, clients, offers), mostly vertical, some horizontal, some photos. Russian and English speech.
-- Finished content goes everywhere: Reels and TikTok (vertical), paid ads (mixed), website and YouTube (horizontal). The vertical/horizontal split matters when picking shots.
-- Runs at http://127.0.0.1:8765 from `uv run glimpse.py serve`, opened in Claude's browser pane or a normal browser. Indexing runs from `uv run glimpse.py index <folder>`.
-- Claude's director skill and its footage-logger agent work with `shotlog.json` files (clips, segments with in/out seconds, kind, angle, scale, subject, sound moments).
+The original product fit one vertical. New defaults must work for interviews, sport, travel, education, products, events and personal archives. Do not assume faces, English audio, vertical phone footage, promotions or even a video track. Keep domain-specific templates opt-in and scoped to the selected library. Preserve existing user labels through migration.
 
-## Capabilities and Constraints
+## Product areas
 
-- Search by description (MobileCLIP2-S2), spoken words (Whisper large-v3-turbo, with English translation by Opus-MT), file name, tag; filter by person (face grouping) and tag.
-- Labels (tags): automatic ones (shot type, subject, format, sound, people count, year, offers) and the user's own. Required: add and remove on a file, rename everywhere, delete everywhere, merge two, and create new AI labels from a short description that Glimpse applies by itself.
-- Single user per Mac, no login. It must never be exposed to the internet. Shared by giving the partner the code, not a link.
-- Must work offline once models are downloaded.
-- Terms: "file", "moment" (a time in a video), "label" (shown to people; "tag" in the code), "people".
+| Area | Responsibility |
+| --- | --- |
+| Library | Import references, previews, collections, offline drives and backups |
+| Search | Retrieve and explain file and moment matches |
+| Inspector | Surface technical defects, duplicate files and shoot coverage |
+| Memory | Keep corrections, preferences, history and project boundaries |
+| Studio | Match a brief, assemble candidate sequences and export copies |
+| Agent | Offer constrained tools to people and software assistants |
+| Engine | Schedule analysis, manage model lifecycles and record evidence |
 
-## Brand Commitments
+These are product responsibilities. They can live in a single application.
 
-- Name: Glimpse.
-- The owner asked for GSAP-driven motion.
+## Future distribution
 
-## Evidence on Hand
+Start with a local application. Validate repeat use and cost per indexed hour before pricing. Explore optional paid desktop workflows, then hybrid compute, managed storage and team plans. Chargeable cloud operations should show purpose, data transferred, quota and likely cost before use. A later mobile companion can search cached results and index selected photos within thermal and battery limits. No launch date, price, provider or training budget is committed.
 
-- The owner's real test library: 5 spa clips and 1 photo (client footage; private, never shown outside this Mac, never committed).
-- No logo, brand colours or fonts exist yet. No testimonials or figures; do not invent any.
-
-## Product Principles
-
-1. Find the moment, not just the file: always show where in a video the match is, and jump there.
-2. Readable by a machine as well as a person: named controls, text results, linkable views, a command line.
-3. Private by default: nothing leaves the Mac, no public links.
-4. The footage leads: thumbnails and video are the main content; the interface stays out of their way.
-5. Labels are the user's: anything automatic can be corrected and the correction survives re-indexing.
-
-## Accessibility & Inclusion
-
-- Fully usable by keyboard and by the accessibility tree (Claude reads pages that way): every control has a visible or accessible name, dialogs trap and return focus.
-- Respect reduced motion: GSAP motion rests when the system asks for less motion.
+See the [full roadmap](docs/FEATURE_ROADMAP.md) and [delivery sequence](docs/IMPLEMENTATION_PLAN.md).

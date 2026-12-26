@@ -1,9 +1,13 @@
 # Glimpse
 
+[Vision](PRODUCT.md) · [45-feature roadmap](docs/FEATURE_ROADMAP.md) · [Current progress](docs/PROGRESS.md) · [Developer guide](AGENTS.md) · [Claude Code](CLAUDE.md) · [All docs](docs/README.md)
+
+This guide describes the original Mac implementation. The roadmap covers the transition to industry-neutral defaults. Some features below still reflect the original label set.
+
 A private, local media library for your Mac: search photos, videos and audio by describing
 them ("woman opening a door") or by what someone said, browse people by face, and play
 anything (MXF, AVI and other formats get a browser-friendly copy automatically).
-Nothing leaves your Mac.
+Media indexing runs locally. Initial setup downloads packages and models.
 
 Built by [Divjit Singh](https://github.com/Divjit07).
 
@@ -13,7 +17,7 @@ Needs a Mac, ideally Apple silicon (M1 or later). It uses macOS tools for iPhone
 
 ```bash
 brew install uv ffmpeg          # Homebrew: https://brew.sh
-git clone <this repo> glimpse && cd glimpse
+git clone https://github.com/Divjit07/glimpse.git glimpse && cd glimpse
 ```
 
 The first `index` downloads about 2 GB of AI models and the Python packages (around 1 GB) once.
@@ -46,7 +50,7 @@ uv run glimpse.py serve                       # then open http://127.0.0.1:8765
 - The **Labels** page changes them for the whole library: rename one everywhere, give it another
   label's name to merge the two, delete one from every file, or teach a new one by describing what
   it looks like ("a hand holding a gift card at the front desk"); Glimpse finds the matching shots
-  itself. Every change survives re-indexing.
+  itself. Check the migration guidance before changing index versions.
 - The page address always says what is on screen (`/?q=red+light&file=8&t=12`), so any view can be
   bookmarked, shared with someone on the same Mac, or opened directly. `/` jumps to search, Esc
   closes a file.

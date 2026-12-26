@@ -133,6 +133,9 @@ components:
     padding: "4px 4px 4px 12px"
 ---
 
+> **Direction for new work.** Keep the existing type, density, keyboard access and media-first layout. Treat historical category names and examples here as legacy styling references. Render label groups from the library configuration, hide empty groups and distinguish human labels, inferred tags and technical facts in text. Show the reason and timestamp of a match. See [PRODUCT.md](PRODUCT.md).
+
+
 # Design System: Glimpse
 
 ## Overview
